@@ -1,0 +1,101 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pompeii in 3D</title>
+<meta name="claude:search" content="An interactive 3D map of ancient Pompeii with streets and Roman-style buildings. Orbit the city, and tap a building to see its uses.">
+<style>
+:root{--p:#efe6d6;--i:#2b2420;--r:#8e2f23}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--p:#2b2420;--i:#efe6d6;--r:#e08a72}}
+:root[data-theme=dark]{--p:#2b2420;--i:#efe6d6;--r:#e08a72}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--p);color:var(--i);font:14px system-ui,sans-serif}
+canvas{display:block;touch-action:none}
+#info{position:fixed;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));background:var(--p);padding:10px 14px;max-width:240px;border-left:5px solid var(--r)}
+</style></head><body>
+<div id="info" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(async()=>{
+const info=document.getElementById('info');
+let geo=window.GEO;
+try{geo=geo||await Promise.all(['buildings','streets'].map(async n=>{const r=await fetch(`pompeii_${n}.geojson`);if(!r.ok)throw Error(r.status);return r.json()}))}
+catch(e){info.hidden=false;info.textContent='Could not load the GeoJSON files. Serve this folder over HTTP with both files beside index.html.';return}
+const RAD=Math.PI/180,pr=([x,y])=>[(x-14.487)*111320*Math.cos(40.751*RAD),-(y-40.751)*111320];
+function dp(p){if(p.length<3)return p;const a=p[0],b=p[p.length-1],L=Math.hypot(b[0]-a[0],b[1]-a[1]);let m=0,k=0;p.forEach((q,i)=>{const d=L?Math.abs((b[0]-a[0])*(a[1]-q[1])-(a[0]-q[0])*(b[1]-a[1]))/L:Math.hypot(q[0]-a[0],q[1]-a[1]);if(d>m){m=d;k=i}});return m>.4?dp(p.slice(0,k+1)).slice(0,-1).concat(dp(p.slice(k))):[a,b]}
+const load=fc=>fc.features.flatMap(f=>(f.geometry.type==='MultiPolygon'?f.geometry.coordinates:[f.geometry.coordinates]).map(p=>{const [o,...h]=p.map(r=>dp(r.map(pr)).slice(0,-1));return{props:f.properties,rings:[o,...h.filter(x=>x.length>2)]}}).filter(x=>x.rings[0].length>2));
+const BD=load(geo[0]),SD=load(geo[1]).map(x=>x.rings);
+const T=THREE,$=i=>document.getElementById(i);
+// key, label, colour, wall height; order = priority for mixed use
+const K=[['Temple','Temples','#f4efe4',9],['Public','Public buildings','#d8c8a4',7],['Guild','Guilds','#8a5a83',7],['Urban Supply','Water supply','#3f8ea8',4],['Private','Houses','#d9a35b',6],['Shops','Shops','#b8442f',4.5],['Workshops','Workshops','#77664f',4],['Entertainment','Entertainment','#2f6b5a',5],['Market Garden','Market gardens','#7d8f3e',1.5]];
+const R=new T.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;document.body.prepend(R.domElement);
+const S=new T.Scene();S.background=new T.Color('#b9cbd3');
+const C=new T.PerspectiveCamera(45,1,2,8000),O=new T.OrbitControls(C,R.domElement);O.maxPolarAngle=1.45;O.minDistance=30;O.maxDistance=2600;O.screenSpacePanning=false;
+S.add(new T.HemisphereLight('#fff6e6','#6b5a48',.65));
+const L=new T.DirectionalLight('#ffe8c4',.75);L.position.set(-500,700,350);L.castShadow=true;L.shadow.mapSize.set(4096,4096);Object.assign(L.shadow.camera,{left:-900,right:900,top:900,bottom:-900,far:2000});L.shadow.bias=-.0005;L.shadow.normalBias=.6;S.add(L);
+const ground=new T.Mesh(new T.PlaneGeometry(6000,6000),new T.MeshLambertMaterial({color:'#a99a78'}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;S.add(ground);
+const V=a=>a.map(p=>new T.Vector2(...p));
+let P=[],Col=[];
+const col=new T.Color();
+function tri(a,b,c,h){col.set(h);for(const v of[a,b,c]){P.push(...v);Col.push(col.r,col.g,col.b)}}
+const quad=(a,b,c,d,h)=>{tri(a,b,c,h);tri(a,c,d,h)};
+const at=(v,y)=>[v.x,y,v.y];
+function cap(r,holes,y,h){const all=r.concat(...holes);for(const f of T.ShapeUtils.triangulateShape(r,holes))tri(...f.map(i=>at(all[i],y)),h)}
+function walls(r,y0,y1,h){r.forEach((a,i)=>{const b=r[(i+1)%r.length];quad(at(a,y0),at(b,y0),at(b,y1),at(a,y1),h)})}
+function mesh(){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('color',new T.Float32BufferAttribute(Col,3));g.computeVertexNormals();const m=new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,flatShading:true}));m.receiveShadow=true;S.add(m);return m}
+// streets
+for(const rings of SD){const [o,...h]=rings.map(V);cap(o,h,.3,'#5d5a57');for(const r of[o,...h])walls(r,0,.6,'#c4b9a2')}
+mesh();
+const inside=(p,r)=>{let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[i],b=r[j];if(a.y>p.y!=b.y>p.y&&p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x)c=!c}return c};
+const streets=SD.map(s=>V(s[0]));
+// smallest rectangle around a footprint, long side first
+function box(r){let best;r.forEach((a,i)=>{const u=r[(i+1)%r.length].clone().sub(a).normalize(),v=new T.Vector2(-u.y,u.x);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const p of r){const x=p.dot(u),y=p.dot(v);x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}const A=(x1-x0)*(y1-y0);if(!best||A<best.A)best={A,u,v,x0,x1,y0,y1}});
+let {u,v,x0,x1,y0,y1,A}=best;const c=u.clone().multiplyScalar((x0+x1)/2).addScaledVector(v,(y0+y1)/2);let a=(x1-x0)/2,b=(y1-y0)/2;if(b>a){[a,b]=[b,a];[u,v]=[v,u]}
+return{A,a,b,pt:(x,y)=>c.clone().addScaledVector(u,x*a).addScaledVector(v,y*b)}}
+function column(p,y,h){const n=6,r=Array.from({length:n},(_,i)=>new T.Vector2(p.x+.55*Math.cos(i*6.283/n),p.y+.55*Math.sin(i*6.283/n)));walls(r,y,y+h,'#eee6d5');cap(r,[],y+h,'#eee6d5')}
+let B,body,owner;
+function build(){
+P=[];Col=[];owner=[];
+B.forEach((d,n)=>{const {r,holes,k,q}=d,base=K[k][2];
+const tint=c=>c;
+const H=K[k][3]+(n%4)*.4,wall=['#e6d3ac','#d8b98c','#eadfc6','#cf9f78'][n%4];
+const band=tint(base),roof=tint(n%2?'#a9533a':'#b96443'),open=k==8||k==1,start=P.length/9;
+if(k==0){ // temple: podium, colonnade, gabled roof
+ walls(r,0,2,band);cap(r,holes,2,band);
+ const nx=Math.max(3,Math.round(q.a/2)),ny=Math.max(2,Math.round(q.b/2));
+ for(let i=0;i<=nx;i++)for(const s of[-.85,.85])column(q.pt(-.85+1.7*i/nx,s),2,7);
+ for(let i=1;i<ny;i++)for(const s of[-.85,.85])column(q.pt(s,-.85+1.7*i/ny),2,7);
+ const c=[[-.92,-.92],[.92,-.92],[.92,.92],[-.92,.92]].map(p=>q.pt(...p)),e=c.map(p=>at(p,9)),g=[at(q.pt(-.92,0),9+q.b*.45),at(q.pt(.92,0),9+q.b*.45)];
+ quad(e[0],e[1],g[1],g[0],roof);quad(e[3],e[2],g[1],g[0],roof);tri(e[0],e[3],g[0],wall);tri(e[1],e[2],g[1],wall);cap(c,[],9,wall);
+}else{
+ const h=open?(k==8?1.5:2.5):H;
+ for(const x of[r,...holes]){walls(x,0,Math.min(1,h),band);walls(x,Math.min(1,h),h,wall)}
+ const fit=q.A&&d.area/q.A>.82&&!holes.length&&q.b>3;
+ if(open)cap(r,holes,.5,tint(k==8?'#6f8a3a':'#b7a284'));
+ else if(k==3)cap(r,holes,h-.6,tint('#3f8ea8'));
+ else if(fit){ // sloped tile roof; larger houses get an open atrium
+  const ring=(s,y)=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,z])=>at(q.pt(x*(s?1-q.b*(1-s)/q.a:1),z*s),y));
+  const atrium=k==4&&q.b>5,e=ring(1,h),t=ring(atrium?.35:.02,h+(atrium?-1:1)*Math.min(q.b*.35,2.5)+(atrium?2.4:0));
+  e.forEach((p,i)=>quad(p,e[(i+1)%4],t[(i+1)%4],t[i],roof));
+  if(atrium){const f=ring(.35,.4);f.forEach((p,i)=>quad(p,f[(i+1)%4],t[(i+1)%4],t[i],wall));quad(...f,tint('#5f8f9a'))}else quad(...t,roof)}
+ else cap(r,holes,h-.3,roof);
+ if(k==1)r.forEach((a,i)=>{const b=r[(i+1)%r.length],l=a.distanceTo(b),m=Math.floor(l/4);for(let j=0;j<m;j++){const p=a.clone().lerp(b,(j+.5)/m);column(p,0,6);}if(m)quad(at(a,6),at(b,6),at(b,7),at(a,7),wall)});
+ if(k==8)for(let i=-2;i<=2;i++)for(const s of[-.4,.4]){const p=q.pt(i*.35,s);if(!inside(p,r))continue;const t=at(p,5),c=[[-2,0],[0,-2],[2,0],[0,2]].map(([x,z])=>[p.x+x,1.5,p.y+z]);c.forEach((v,j)=>tri(v,c[(j+1)%4],t,tint('#47682f')))}
+ // awning over the street frontage of shops and taverns
+ if(d.front&&(d.uses.includes(5)||d.uses.includes(7))){const{a,b,o}=d.front,z=o.clone().multiplyScalar(1.6);quad(at(a,3.2),at(b,3.2),at(b.clone().add(z),2.5),at(a.clone().add(z),2.5),tint(d.uses.includes(5)?'#b8442f':'#2f6b5a'))}
+}
+for(let i=start;i<P.length/9;i++)owner[i]=n});
+body=mesh();body.castShadow=true}
+const bounds=new T.Box2();
+B=BD.map(({props,rings})=>{const u=props.FUNCTION_ESCHEBACH||'';const [r,...holes]=rings.map(V);r.forEach(p=>bounds.expandByPoint(p));
+const uses=K.map((k,i)=>u.includes(k[0])?i:-1).filter(i=>i>=0);
+let front=null,len=2;const ccw=T.ShapeUtils.area(r)>0;
+r.forEach((a,i)=>{const b=r[(i+1)%r.length],d=b.clone().sub(a),l=d.length();if(l<=len)return;const o=new T.Vector2(d.y,-d.x).divideScalar(ccw?l:-l),m=a.clone().add(b).multiplyScalar(.5).addScaledVector(o,2);if(streets.some(s=>inside(m,s))){len=l;front={a,b,o}}});
+return{props,u,r,holes,uses,k:uses.length?uses[0]:4,q:box(r),area:Math.abs(T.ShapeUtils.area(r)),front}});
+build();
+const mid=bounds.getCenter(new T.Vector2());
+function home(){const s=innerWidth<700?1.5:1;O.target.set(mid.x,0,mid.y);C.position.set(mid.x-150*s,620*s,mid.y+760*s);O.update()}
+home();const ray=new T.Raycaster();let down;
+R.domElement.onpointerdown=e=>down=[e.clientX,e.clientY];
+R.domElement.onpointerup=e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},C);const h=ray.intersectObject(body)[0];if(!h)return;const d=B[owner[h.faceIndex]];$('info').hidden=false;$('info').textContent=`${d.u||'Use not recorded'}. Footprint about ${Math.round(d.area)} m².`};
+function size(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()}
+addEventListener('resize',size);size();R.setAnimationLoop(()=>R.render(S,C));
+})();
+</script></body></html>
