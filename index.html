@@ -36,7 +36,7 @@ const S=new T.Scene();S.background=new T.Color('#b9cbd3');
 const C=new T.PerspectiveCamera(45,1,2,8000),O=new T.OrbitControls(C,R.domElement);O.maxPolarAngle=1.45;O.minDistance=30;O.maxDistance=2600;O.screenSpacePanning=false;
 S.add(new T.HemisphereLight('#fff6e6','#6b5a48',.65));
 const L=new T.DirectionalLight('#ffe8c4',.75);L.position.set(-500,700,350);L.castShadow=true;L.shadow.mapSize.set(4096,4096);Object.assign(L.shadow.camera,{left:-900,right:900,top:900,bottom:-900,far:2000});L.shadow.bias=-.0005;L.shadow.normalBias=.6;S.add(L);
-const ground=new T.Mesh(new T.PlaneGeometry(6000,6000),new T.MeshLambertMaterial({color:'#a99a78'}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;S.add(ground);
+const ground=new T.Mesh(new T.PlaneGeometry(6000,6000),new T.MeshLambertMaterial({color:'#b8a884'}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;S.add(ground);
 const V=a=>a.map(p=>new T.Vector2(...p));
 let P=[],Col=[];
 const col=new T.Color();
@@ -45,8 +45,43 @@ const quad=(a,b,c,d,h)=>{tri(a,b,c,h);tri(a,c,d,h)};
 const at=(v,y)=>[v.x,y,v.y];
 function cap(r,holes,y,h){const all=r.concat(...holes);for(const f of T.ShapeUtils.triangulateShape(r,holes))tri(...f.map(i=>at(all[i],y)),h)}
 function walls(r,y0,y1,h){r.forEach((a,i)=>{const b=r[(i+1)%r.length];quad(at(a,y0),at(b,y0),at(b,y1),at(a,y1),h)})}
-function mesh(){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('color',new T.Float32BufferAttribute(Col,3));g.computeVertexNormals();const m=new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,flatShading:true}));m.receiveShadow=true;S.add(m);return m}
+// textures: drawn on canvases, light enough to be tinted by each surface colour
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+function texture(draw){const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');draw(g);
+const im=g.getImageData(0,0,512,512),d=im.data;for(let i=0;i<d.length;i+=4){const n=(rnd()-.5)*22;d[i]+=n;d[i+1]+=n;d[i+2]+=n}g.putImageData(im,0,0);
+const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=R.capabilities.getMaxAnisotropy();return t}
+// soft blotches that wrap around the edges, so the tiles join without seams
+function blotch(g,n,r,colour){for(let i=0;i<n;i++){const x=rnd()*512,y=rnd()*512,s=r*(.3+rnd());for(const dx of[-512,0,512])for(const dy of[-512,0,512]){const G=g.createRadialGradient(x+dx,y+dy,0,x+dx,y+dy,s);G.addColorStop(0,`rgba(${colour},.22)`);G.addColorStop(1,`rgba(${colour},0)`);g.fillStyle=G;g.fillRect(x+dx-s,y+dy-s,s*2,s*2)}}}
+const fill=(g,c)=>{g.fillStyle=c;g.fillRect(0,0,512,512)};
+const plaster=texture(g=>{fill(g,'#e8e5df');blotch(g,90,70,'120,100,75');blotch(g,60,40,'255,255,255');
+g.strokeStyle='rgba(80,60,40,.35)';for(let i=0;i<9;i++){let x=rnd()*400+50,y=rnd()*400+50;g.beginPath();g.moveTo(x,y);for(let k=0;k<6;k++){x+=(rnd()-.5)*22;y+=rnd()*12;g.lineTo(x,y)}g.stroke()}});
+// Roman roof: flat tegulae with rounded imbrices over the joints
+const tiles=texture(g=>{for(let x=0;x<512;x+=128)for(let y=0;y<512;y+=128){const v=215+rnd()*40|0;g.fillStyle=`rgb(${v},${v},${v})`;g.fillRect(x,y,128,128);
+const G=g.createLinearGradient(x,0,x+44,0);G.addColorStop(0,'#777');G.addColorStop(.5,'#fff');G.addColorStop(1,'#666');g.fillStyle=G;g.fillRect(x,y,44,128);
+g.fillStyle='rgba(0,0,0,.45)';g.fillRect(x,y+120,128,8)}blotch(g,50,50,'60,50,30')});
+// polygonal basalt blocks (cellular pattern)
+const basalt=texture(g=>{const N=6,S=512/N,pts=[];for(let i=0;i<N*N;i++)pts.push([(i%N+.15+rnd()*.7)*S,((i/N|0)+.15+rnd()*.7)*S,190+rnd()*65]);
+const im=g.createImageData(512,512);for(let y=0;y<512;y++)for(let x=0;x<512;x++){let a=1e9,b=1e9,v=0;const cx=x/S|0,cy=y/S|0;
+for(let j=cy-1;j<=cy+1;j++)for(let i=cx-1;i<=cx+1;i++){const q=pts[(j+N)%N*N+(i+N)%N],d=Math.hypot(x-q[0]-(i<0?-512:i>=N?512:0),y-q[1]-(j<0?-512:j>=N?512:0));if(d<a){b=a;a=d;v=q[2]}else if(d<b)b=d}
+const e=b-a,s=e<5?80:v*Math.min(1,.75+e/60),o=(y*512+x)*4;im.data[o]=im.data[o+1]=im.data[o+2]=s;im.data[o+3]=255}g.putImageData(im,0,0)});
+const earth=texture(g=>{fill(g,'#dedad0');blotch(g,120,60,'90,70,45');for(let i=0;i<2500;i++){const v=110+rnd()*130|0;g.fillStyle=`rgb(${v},${v-8},${v-20})`;g.beginPath();g.arc(rnd()*512,rnd()*512,.5+rnd()*2.5,0,7);g.fill()}});
+const mat=map=>new T.MeshLambertMaterial({map,vertexColors:true,side:T.DoubleSide});
+const MATS=[mat(plaster),mat(tiles),mat(basalt),mat(earth),mat(null)],SIZE=[4,2,5,6,1];
+const hexes=a=>a.map(c=>new T.Color(c).getHexString());
+const KIND=[[],hexes(['#a9533a','#b96443']),hexes(['#5d5a57']),hexes(['#b7a284','#6f8a3a']),hexes(['#3f8ea8','#5f8f9a','#47682f'])];
+// sort triangles by surface (one draw call each) and project texture coordinates onto them
+function mesh(own){const by=KIND.map(()=>({p:[],c:[],u:[],o:[]}));
+for(let t=0;t<P.length/9;t++){const q=P.slice(t*9,t*9+9),c=Col.slice(t*9,t*9+9),hex=col.setRGB(c[0],c[1],c[2]).getHexString(),k=Math.max(0,KIND.findIndex(l=>l.includes(hex))),g=by[k];
+const ax=q[3]-q[0],ay=q[4]-q[1],az=q[5]-q[2],bx=q[6]-q[0],by_=q[7]-q[1],bz=q[8]-q[2],nx=ay*bz-az*by_,ny=az*bx-ax*bz,nz=ax*by_-ay*bx,len=Math.hypot(nx,ny,nz)||1,hz=Math.hypot(nx,nz);
+for(let i=0;i<9;i+=3){const x=q[i],y=q[i+1],z=q[i+2],flat=hz/len<.1;g.u.push((flat?x:(x*nz-z*nx)/hz)/SIZE[k],(flat?z:y*len/hz)/SIZE[k])}
+g.p.push(...q);g.c.push(...c);if(own)g.o.push(own[t])}
+const geo=new T.BufferGeometry(),all=key=>[].concat(...by.map(g=>g[key]));
+geo.setAttribute('position',new T.Float32BufferAttribute(all('p'),3));geo.setAttribute('color',new T.Float32BufferAttribute(all('c'),3));geo.setAttribute('uv',new T.Float32BufferAttribute(all('u'),2));geo.computeVertexNormals();
+let at_=0;by.forEach((g,k)=>{geo.addGroup(at_,g.p.length/3,k);at_+=g.p.length/3});
+if(own)all('o').forEach((v,i)=>own[i]=v);
+const m=new T.Mesh(geo,MATS);m.receiveShadow=true;S.add(m);return m}
 // streets
+earth.repeat.set(1,1);ground.material.map=earth;ground.geometry.attributes.uv.array.forEach((v,i,a)=>a[i]=v*1000);
 for(const rings of SD){const [o,...h]=rings.map(V);cap(o,h,.3,'#5d5a57');for(const r of[o,...h])walls(r,0,.6,'#c4b9a2')}
 mesh();
 const inside=(p,r)=>{let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[i],b=r[j];if(a.y>p.y!=b.y>p.y&&p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x)c=!c}return c};
@@ -88,7 +123,7 @@ if(k==0){ // temple: podium, colonnade, gabled roof
  if(d.front&&(d.uses.includes(5)||d.uses.includes(7))){const{a,b,o}=d.front,z=o.clone().multiplyScalar(1.6);quad(at(a,3.2),at(b,3.2),at(b.clone().add(z),2.5),at(a.clone().add(z),2.5),tint(d.uses.includes(5)?'#b8442f':'#2f6b5a'))}
 }
 for(let i=start;i<P.length/9;i++)owner[i]=n});
-body=mesh();body.castShadow=true}
+body=mesh(owner);body.castShadow=true}
 const bounds=new T.Box2();
 B=BD.map(({props,rings})=>{const u=props.FUNCTION_ESCHEBACH||'';const [r,...holes]=rings.map(V);r.forEach(p=>bounds.expandByPoint(p));
 const uses=K.map((k,i)=>u.includes(k[0])?i:-1).filter(i=>i>=0);
