@@ -92,6 +92,26 @@ let {u,v,x0,x1,y0,y1,A}=best;const c=u.clone().multiplyScalar((x0+x1)/2).addScal
 return{A,a,b,pt:(x,y)=>c.clone().addScaledVector(u,x*a).addScaledVector(v,y*b)}}
 function column(p,y,h){const n=6,r=Array.from({length:n},(_,i)=>new T.Vector2(p.x+.55*Math.cos(i*6.283/n),p.y+.55*Math.sin(i*6.283/n)));walls(r,y,y+h,'#eee6d5');cap(r,[],y+h,'#eee6d5')}
 let B,body,owner;
+// entrances: the data lists door numbers ("VI.1.6; VI.1.8; VI.1.24-26") but not where they are
+function doorList(p){return[p.PRIMARY_DOOR,p.SECONDARY_DOOR].flatMap(v=>String(v||'').split(/[;,]/)).map(s=>s.trim()).filter(s=>/\d/.test(s))}
+const doorCount=p=>doorList(p).reduce((n,s)=>{const m=s.match(/(\d+)\s*-\s*(\d+)$/);return n+(m&&+m[2]>+m[1]&&m[2]-m[1]<20?m[2]-m[1]+1:1)},0);
+let boxes;
+const onStreet=p=>(boxes=boxes||streets.map(s=>new T.Box2().setFromPoints(s))).some((b,i)=>b.containsPoint(p)&&inside(p,streets[i]));
+// spread the doors evenly along the walls that face a street; windows go in the gaps
+function layout(d){const spots=[],ccw=T.ShapeUtils.area(d.r)>0;
+d.r.forEach((a,i)=>{const e=d.r[(i+1)%d.r.length].clone().sub(a),l=e.length();if(l<1.6)return;const u=e.divideScalar(l),o=new T.Vector2(u.y,-u.x).multiplyScalar(ccw?1:-1);
+for(let t=.8;t<=l-.8;t+=1){const p=a.clone().addScaledVector(u,t);if([1,2.5,4].some(m=>onStreet(p.clone().addScaledVector(o,m))))spots.push({p,u,o,room:2*Math.min(t,l-t)})}});
+const doors=[],n=Math.min(doorCount(d.props),Math.ceil(spots.length/2));
+for(let i=0;i<n;i++){const s=spots[Math.floor((i+.5)*spots.length/n)];if(!doors.some(q=>q.p.distanceTo(s.p)<1.8))doors.push(s)}
+return{doors,windows:spots.filter((s,i)=>i%4==1&&doors.every(q=>q.p.distanceTo(s.p)>2.2))}}
+function openings(d,h){const L_=d.open||(d.open=layout(d));
+const panel=(s,w,y0,y1,out,c,shift=0)=>{const q=(x,y)=>at(s.p.clone().addScaledVector(s.u,shift+x*w/2).addScaledVector(s.o,out),y);quad(q(-1,y0),q(1,y0),q(1,y1),q(-1,y1),c)};
+L_.doors.forEach((s,i)=>{const shop=d.uses.includes(5)&&(i>0||!d.uses.includes(4)),w=Math.min(shop?2.8:1.7,s.room-.2),top=Math.min(shop?2.9:3.1,h-.1);
+panel(s,w+.4,.3,top+.25,.04,'#cbbfa6');panel(s,w,.3,top,.07,shop?'#241a12':'#6a4024');
+if(!shop)panel(s,.08,.3,top,.09,'#2e1c10');
+else{const cw=w*.55,x=-(w-cw)/2;panel(s,cw,.3,1.25,.4,'#d8c9a8',x);
+const e=(k,o,y)=>at(s.p.clone().addScaledVector(s.u,x+k*cw/2).addScaledVector(s.o,o),y);quad(e(-1,.07,1.25),e(1,.07,1.25),e(1,.4,1.25),e(-1,.4,1.25),'#eee6d5')}});
+if(h>=4.4)L_.windows.forEach(s=>{panel(s,.8,3.35,4.15,.04,'#cbbfa6');panel(s,.55,3.45,4.05,.07,'#241a12')})}
 function build(){
 P=[];Col=[];owner=[];
 B.forEach((d,n)=>{const {r,holes,k,q}=d,base=K[k][2];
@@ -122,6 +142,7 @@ if(k==0){ // temple: podium, colonnade, gabled roof
  // awning over the street frontage of shops and taverns
  if(d.front&&(d.uses.includes(5)||d.uses.includes(7))){const{a,b,o}=d.front,z=o.clone().multiplyScalar(1.6);quad(at(a,3.2),at(b,3.2),at(b.clone().add(z),2.5),at(a.clone().add(z),2.5),tint(d.uses.includes(5)?'#b8442f':'#2f6b5a'))}
 }
+if(k!==0)openings(d,k==8?1.5:k==1?2.5:H);
 for(let i=start;i<P.length/9;i++)owner[i]=n});
 body=mesh(owner);body.castShadow=true}
 const bounds=new T.Box2();
@@ -159,7 +180,9 @@ const ray=new T.Raycaster(),el=R.domElement;let down,last;
 el.onpointerdown=e=>{down=last=[e.clientX,e.clientY];if(walking)el.setPointerCapture(e.pointerId)};
 el.onpointermove=e=>{if(!walking||!last)return;me.yaw+=(e.clientX-last[0])*.004;me.pitch=Math.max(-1.2,Math.min(1.2,me.pitch+(e.clientY-last[1])*.004));last=[e.clientX,e.clientY]};
 el.onpointercancel=()=>down=last=null;
-el.onpointerup=e=>{last=null;if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},C);const h=ray.intersectObject(body)[0];if(!h)return;const d=B[owner[h.faceIndex]];$('info').hidden=false;$('info').textContent=`${d.u||'Use not recorded'}. Footprint about ${Math.round(d.area)} m².`};
+el.onpointerup=e=>{last=null;if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},C);const h=ray.intersectObject(body)[0];if(!h)return;const d=B[owner[h.faceIndex]];const info=$('info'),doors=doorList(d.props);info.hidden=false;
+info.textContent=`${d.props.GIS_ID||''} ${d.u||'Use not recorded'}. ${doors.length?'Doors '+doors.join(', ')+'. ':''}Footprint about ${Math.round(d.area)} m². `;
+const link=d.props.IMG_Link1;if(/^https?:/.test(link)){const a=document.createElement('a');a.href=link;a.target='_blank';a.rel='noopener';a.textContent='See photos';a.style.color='inherit';info.append(a)}};
 const key=(...c)=>c.some(k=>keys.has(k))?1:0,clock=new T.Clock();
 function walk(dt){me.yaw+=(key('ArrowLeft')-key('ArrowRight'))*1.8*dt;
 let f=key('KeyW','ArrowUp')-key('KeyS','ArrowDown'),r=key('KeyD')-key('KeyA');
