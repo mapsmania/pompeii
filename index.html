@@ -186,6 +186,57 @@ for(const su of[1,-1]){const g=(s,y,sv)=>P2(s,tg(s),su,sv,y);
 const N=96;for(let i=0;i<N;i++){const t0=6.2832*i/N,t1=6.2832*(i+1)/N;tri([c.x,.06,c.y],P2(0,t0,1,1,.06),P2(0,t1,1,1,.06),'#cdb585',6)}}
 function amphitheatreBlocked(x,z,R){const d=B.amph||(B.amph=B.find(b=>b.amph));if(!d)return false;const e=d.ell,dx=x-e.c.x,dz=z-e.c.y,u=dx*e.u.x+dz*e.u.y,v=dx*e.v.x+dz*e.v.y,sq=(a,b,A,Bb)=>(a/A)**2+(b/Bb)**2<1;
 return sq(u,v,e.AO,e.BO)&&!sq(u,v,e.AA-R,e.BA-R)&&Math.abs(v)>e.W-R}
+// Forum (VII.8-1): paved piazza, two-storey porticoes on three sides, outer wall with gates, Temple of Jupiter at the north end
+function forum(d){
+const q=d.q,a=q.a,b=q.b,c=q.pt(0,0),uu=q.pt(1,0).clone().sub(c).normalize(),vv=q.pt(0,1).clone().sub(c).normalize(),su=uu.y<0?1:-1;
+const L=(x,y,h)=>[c.x+su*uu.x*x+vv.x*y,h,c.y+su*uu.y*x+vv.y*y],Wv=(x,y)=>new T.Vector2(c.x+su*uu.x*x+vv.x*y,c.y+su*uu.y*x+vv.y*y);
+const TL=Math.min(34,a*.42),xp0=a-TL,pw=11,PH=3.2,ST=7,sw=5.4,FL=.35,D=7.5,ys=b-D,xe=xp0-3,gates=[-30,25],GW=2.2,WALL=12.2;
+const rects=[],FM='#cfc7b4';d.forum=true;d.cols=[];d.fm={c,uu,vv,su,a,b,xp0,pw,PH,ST,sw,gates,GW,rects,L,Wv};
+const bx=(x0,x1,y0,y1,h0,h1,col,surf)=>{quad(L(x0,y0,h0),L(x1,y0,h0),L(x1,y0,h1),L(x0,y0,h1),col,surf);quad(L(x0,y1,h0),L(x1,y1,h0),L(x1,y1,h1),L(x0,y1,h1),col,surf);
+ quad(L(x0,y0,h0),L(x0,y1,h0),L(x0,y1,h1),L(x0,y0,h1),col,surf);quad(L(x1,y0,h0),L(x1,y1,h0),L(x1,y1,h1),L(x1,y0,h1),col,surf);quad(L(x0,y0,h1),L(x1,y0,h1),L(x1,y1,h1),L(x0,y1,h1),col,surf)};
+const solid=(x0,x1,y0,y1,h0,h1,col,surf)=>{bx(x0,x1,y0,y1,h0,h1,col,surf);rects.push([x0,x1,y0,y1])};
+const col_=(x,y,y0,h)=>{const p=Wv(x,y);if(y0<6)d.cols.push(p);column(p,y0,h)};
+// piazza
+quad(L(-a,-b,FL),L(a,-b,FL),L(a,b,FL),L(-a,b,FL),FM,2);
+for(const x of[-50,-25,0,25])for(const y of[-9,9])solid(x-.8,x+.8,y-.8,y+.8,FL,2.6,'#d6cbb2',2);
+// porticoes: ground columns, beam, upper floor, upper columns, beam, tiled lean-to roof
+const row=(x0,y0,x1,y1)=>{const l=Math.hypot(x1-x0,y1-y0),n=Math.max(1,Math.round(l/4.4));return Array.from({length:n+1},(_,i)=>[x0+(x1-x0)*i/n,y0+(y1-y0)*i/n])};
+const rows=[row(-a+D,-ys,xe,-ys),row(-a+D,ys,xe,ys),row(-a+D,-ys,-a+D,ys).slice(1,-1)];
+const E='#e4d9c3',beam=(r,h0,h1)=>{for(let i=0;i+1<r.length;i++){const[p,s]=[r[i],r[i+1]];bx(Math.min(p[0],s[0])-(p[0]==s[0]?.45:0),Math.max(p[0],s[0])+(p[0]==s[0]?.45:0),Math.min(p[1],s[1])-(p[1]==s[1]?.45:0),Math.max(p[1],s[1])+(p[1]==s[1]?.45:0),h0,h1,E,2)}};
+const full=[row(-a+D,-ys,xe,-ys),row(-a+D,ys,xe,ys),row(-a+D,-ys,-a+D,ys)];
+rows.forEach(r=>r.forEach(([x,y])=>{col_(x,y,FL,4.9);col_(x,y,6.2,3.6)}));full.forEach(r=>{beam(r,5.25,6.2);beam(r,9.8,10.6)});
+const roof='#b96443',lt=.4;
+bx(-a+lt,xe,-b+lt,-ys,5.6,6.0,E,2);bx(-a+lt,xe,ys,b-lt,5.6,6.0,E,2);bx(-a+lt,-a+D,-ys,ys,5.6,6.0,E,2);
+quad(L(-a+lt,-ys,10.6),L(xe,-ys,10.6),L(xe,-b+lt,WALL),L(-a+lt,-b+lt,WALL),roof,3);quad(L(-a+lt,ys,10.6),L(xe,ys,10.6),L(xe,b-lt,WALL),L(-a+lt,b-lt,WALL),roof,3);
+quad(L(-a+D,-ys,10.6),L(-a+D,ys,10.6),L(-a+lt,ys,WALL),L(-a+lt,-ys,WALL),roof,3);
+// outer wall with gates (a lintel closes each gap above head height)
+const WC='#caa575',wall=(x0,x1,y0,y1)=>bx(x0,x1,y0,y1,0,WALL,WC,1);
+for(const [y0,y1] of[[-b,-b+.8],[b-.8,b]]){let x=-a;for(const g of gates){wall(x,g-GW,y0,y1);bx(g-GW,g+GW,y0,y1,4.2,WALL,WC,1);x=g+GW}wall(x,a,y0,y1)}
+wall(a-.8,a,-b,b);wall(-a,-a+.8,-b,-GW);wall(-a,-a+.8,GW,b);bx(-a,-a+.8,-GW,GW,4.2,WALL,WC,1);
+// Temple of Jupiter: podium, stair, six-column front, cella and gabled roof
+const xc0=xp0+15,ce=PH+10.6,TC='#d6cbb2';
+bx(xp0,a-1,-pw,pw,0,PH,TC,2);
+for(let i=0;i<10;i++)bx(xp0-ST+ST*i/10,xp0,-sw,sw,0,PH*(i+1)/10,TC,2);
+rects.push([xp0-ST,xp0,sw,sw+.5],[xp0-ST,xp0,-sw-.5,-sw]);bx(xp0-ST,xp0,sw,sw+.5,0,PH,TC,2);bx(xp0-ST,xp0,-sw-.5,-sw,0,PH,TC,2);
+for(let i=0;i<6;i++)col_(xp0+3.5,-9+3.6*i,PH,9.4);
+for(const y of[-9,9])for(const x of[xp0+8,xp0+12.5])col_(x,y,PH,9.4);
+bx(xp0+2.5,xc0,-10,10,PH+9.4,ce,E,2);
+const cw=(x0,x1,y0,y1)=>{bx(x0,x1,y0,y1,PH,ce,'#e8d8b8',0);rects.push([x0,x1,y0,y1])};
+cw(xc0,xc0+.9,-7.5,-1.6);cw(xc0,xc0+.9,1.6,7.5);bx(xc0,xc0+.9,-1.6,1.6,PH+3.6,ce,'#e8d8b8',0);cw(xc0,a-1,-7.5,-6.6);cw(xc0,a-1,6.6,7.5);cw(a-1.9,a-1,-7.5,7.5);
+const rh=ce+4.2,x0=xp0+1.5;
+quad(L(x0,-10.4,ce),L(a-1,-10.4,ce),L(a-1,0,rh),L(x0,0,rh),roof,3);quad(L(x0,10.4,ce),L(a-1,10.4,ce),L(a-1,0,rh),L(x0,0,rh),roof,3);
+tri(L(x0,-10.4,ce),L(x0,10.4,ce),L(x0,0,rh),'#eadfc6',0);tri(L(a-1,-10.4,ce),L(a-1,10.4,ce),L(a-1,0,rh),'#eadfc6',0);
+// triumphal arches either side of the temple
+for(const yc of[-(pw+b)/2,(pw+b)/2]){const xa=xp0+2;solid(xa,xa+4,yc-3.7,yc-2.2,FL,6.2,E,2);solid(xa,xa+4,yc+2.2,yc+3.7,FL,6.2,E,2);bx(xa,xa+4,yc-3.7,yc+3.7,6.2,7.6,E,2);bx(xa+.4,xa+3.6,yc-3.2,yc+3.2,7.6,9.2,E,2)}}
+function forumBlocked(x,z,R){const d=B.fo||(B.fo=B.find(b=>b.forum));if(!d)return false;const f=d.fm,dx=x-f.c.x,dz=z-f.c.y,X=f.su*(dx*f.uu.x+dz*f.uu.y),Y=dx*f.vv.x+dz*f.vv.y,{a,b}=f;
+if(Math.abs(X)>a+R||Math.abs(Y)>b+R)return false;
+if(Math.abs(X)>a-R||Math.abs(Y)>b-R){const side=Math.abs(Y)>b-R&&Math.abs(X)<a-R&&f.gates.some(g=>Math.abs(X-g)<f.GW-R),south=X<0&&Math.abs(Y)<f.GW-R&&X<-a+R;return !(side||south)}
+if(d.fm.rects.some(r=>X>r[0]-R&&X<r[1]+R&&Y>r[2]-R&&Y<r[3]+R))return true;
+if(X>f.xp0-R&&Math.abs(Y)<f.pw+R&&!(X>f.xp0+R&&Math.abs(Y)<f.pw-R)&&!(X<f.xp0+R&&Math.abs(Y)<f.sw-R))return true;
+return false}
+function forumHeight(x,z){const d=B.fo||(B.fo=B.find(b=>b.forum));if(!d)return 0;const f=d.fm,dx=x-f.c.x,dz=z-f.c.y,X=f.su*(dx*f.uu.x+dz*f.uu.y),Y=dx*f.vv.x+dz*f.vv.y;
+if(Math.abs(Y)<f.sw&&X>f.xp0-f.ST&&X<f.xp0)return f.PH*(X-f.xp0+f.ST)/f.ST;return X>=f.xp0&&X<f.a&&Math.abs(Y)<f.pw?f.PH:0}
+function forumStart(d){const f=d.fm;return{p:f.Wv(-40,0),c:f.Wv(f.xp0,0)}}
 const PODIUM=.7; // temple platform height (was a 2 m wall around the columns)
 // entrances: the data lists door numbers ("VI.1.6; VI.1.8; VI.1.24-26") but not where they are
 function doorList(p){return[p.PRIMARY_DOOR,p.SECONDARY_DOOR].flatMap(v=>String(v||'').split(/[;,]/)).map(s=>s.trim()).filter(s=>/\d/.test(s))}
@@ -219,7 +270,7 @@ const roofPalette=['#a9533a','#b96443','#9c4b34','#b05a3e'];
 const roof=roofPalette[n%roofPalette.length];
 const roofSurf=(n%3==0)?4:3;
 const band=base,open=k==8||k==1,start=P.length/9;
-if(d.props.GIS_ID==='II.6-1'){amphitheatre(d)}else if(k==0){ // temple: podium, colonnade, gabled roof
+if(d.props.GIS_ID==='II.6-1'){amphitheatre(d)}else if(d.props.GIS_ID==='VII.8-1'){forum(d)}else if(k==0){ // temple: podium, colonnade, gabled roof
  d.cols=[];const col_=p=>{d.cols.push(p);column(p,PODIUM,9-PODIUM)};
  walls(r,0,PODIUM,band,2);cap(r,holes,PODIUM,band,2);
  const nx=Math.max(3,Math.round(q.a/2)),ny=Math.max(2,Math.round(q.b/2));
@@ -244,7 +295,7 @@ if(d.props.GIS_ID==='II.6-1'){amphitheatre(d)}else if(k==0){ // temple: podium, 
  // awning over the street frontage of shops and taverns
  if(d.front&&(d.uses.includes(5)||d.uses.includes(7))){const{a,b,o}=d.front,z=o.clone().multiplyScalar(1.6);quad(at(a,3.2),at(b,3.2),at(b.clone().add(z),2.5),at(a.clone().add(z),2.5),d.uses.includes(5)?'#b8442f':'#2f6b5a',7)}
 }
-if(k!==0&&!d.amph)openings(d,k==8?1.5:k==1?2.5:H);
+if(k!==0&&!d.amph&&!d.forum)openings(d,k==8?1.5:k==1?2.5:H);
 for(let i=start;i<P.length/9;i++)owner[i]=n});
 body=mesh(owner);body.castShadow=true}
 const bounds=new T.Box2();
@@ -260,7 +311,7 @@ home();// walking
 const EYE=.3+1.83,RADIUS=.45,me={h:0,x:0,z:0,yaw:0,pitch:0},keys=new Set();let walking=true;
 B.forEach(d=>d.bb=new T.Box2().setFromPoints(d.r).expandByScalar(RADIUS));
 const near=(p,a,b)=>{const dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy||1)));return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy)<RADIUS};
-function blocked(x,z){const p=new T.Vector2(x,z);return amphitheatreBlocked(x,z,RADIUS)||B.some(d=>d.cols&&d.cols.some(c=>Math.hypot(c.x-x,c.y-z)<.55+RADIUS))||B.some(d=>d.k!==0&&!d.amph&&d.bb.containsPoint(p)&&([d.r,...d.holes].some(r=>r.some((a,i)=>near(p,a,r[(i+1)%r.length])))||inside(p,d.r)&&!d.holes.some(o=>inside(p,o))))}
+function blocked(x,z){const p=new T.Vector2(x,z);return amphitheatreBlocked(x,z,RADIUS)||forumBlocked(x,z,RADIUS)||B.some(d=>d.cols&&d.cols.some(c=>Math.hypot(c.x-x,c.y-z)<.55+RADIUS))||B.some(d=>d.k!==0&&!d.amph&&!d.forum&&d.bb.containsPoint(p)&&([d.r,...d.holes].some(r=>r.some((a,i)=>near(p,a,r[(i+1)%r.length])))||inside(p,d.r)&&!d.holes.some(o=>inside(p,o))))}
 // start in the open, about 12 m from the biggest temple that has room, on a street if possible
 function start(){let fallback;for(const d of B.filter(d=>d.k===0).sort((a,b)=>b.area-a.area)){const c=d.q.pt(0,0);
 for(let n=0;n<32;n++){const u=new T.Vector2(Math.cos(n*Math.PI/16),Math.sin(n*Math.PI/16)),p=c.clone();let t=0;
@@ -288,7 +339,7 @@ function spotFor(d){
   }
   return fallback||{p:c,c};
 }
-const s0=start();me.x=s0.p.x;me.z=s0.p.y;me.yaw=Math.atan2(-(s0.c.x-me.x),-(s0.c.y-me.z));me.pitch=.12;
+const fd=B.find(b=>b.forum),s0=fd?forumStart(fd):start();me.x=s0.p.x;me.z=s0.p.y;me.yaw=Math.atan2(-(s0.c.x-me.x),-(s0.c.y-me.z));me.pitch=.12;
 function shadows(x,z,s){Object.assign(L.shadow.camera,{left:-s,right:s,top:s,bottom:-s});L.shadow.camera.updateProjectionMatrix();L.position.set(x-500,700,z+350);L.target.position.set(x,0,z);L.target.updateMatrixWorld()}
 function setMode(w){walking=w;keys.clear();O.enabled=!w;C.near=w?.3:2;C.fov=w?70:45;C.updateProjectionMatrix();
 $('mode').textContent=w?'Map view':'Walk';document.querySelectorAll('.pad').forEach(b=>b.style.visibility=w?'visible':'hidden');
@@ -312,7 +363,7 @@ let f=key('KeyW','ArrowUp')-key('KeyS','ArrowDown'),r=key('KeyD')-key('KeyA');
 if(f||r){const v=(key('ShiftLeft','ShiftRight')?9:3.5)*dt/Math.hypot(f,r),sin=Math.sin(me.yaw),cos=Math.cos(me.yaw),dx=(r*cos-f*sin)*v,dz=(-r*sin-f*cos)*v,n=Math.ceil(Math.hypot(dx,dz)/.2);
 // small steps, sliding along walls
 for(let i=0;i<n;i++){if(!blocked(me.x+dx/n,me.z))me.x+=dx/n;if(!blocked(me.x,me.z+dz/n))me.z+=dz/n}}
-const tp=new T.Vector2(me.x,me.z),up=B.some(d=>d.k===0&&d.bb.containsPoint(tp)&&inside(tp,d.r));me.h+=((up?PODIUM:0)-me.h)*Math.min(1,dt*8);
+const tp=new T.Vector2(me.x,me.z),up=B.some(d=>d.k===0&&d.bb.containsPoint(tp)&&inside(tp,d.r));me.h+=(Math.max(up?PODIUM:0,forumHeight(me.x,me.z))-me.h)*Math.min(1,dt*8);
 C.position.set(me.x,EYE+me.h,me.z);C.rotation.set(me.pitch,me.yaw,0,'YXZ');shadows(me.x,me.z,90)}
 S.add(L.target);setMode(true);
 function size(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()}
