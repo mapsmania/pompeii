@@ -22,7 +22,7 @@ canvas{display:block;touch-action:none}
 (async()=>{
 const info=document.getElementById('info');
 let geo=window.GEO;
-try{geo=geo||await Promise.all(['buildings','streets'].map(async n=>{const r=await fetch(`pompeii_${n}.geojson`);if(!r.ok)throw Error(r.status);return r.json()}))}
+try{geo=geo||await Promise.all(['buildings','streets'].map(async n=>{const r=await fetch(`https://mapsmania.github.io/pompeii/pompeii_${n}.geojson`);if(!r.ok)throw Error(r.status);return r.json()}))}
 catch(e){info.hidden=false;info.textContent='Could not load the GeoJSON files. Serve this folder over HTTP with both files beside index.html.';return}
 const RAD=Math.PI/180,pr=([x,y])=>[(x-14.487)*111320*Math.cos(40.751*RAD),-(y-40.751)*111320];
 function dp(p){if(p.length<3)return p;const a=p[0],b=p[p.length-1],L=Math.hypot(b[0]-a[0],b[1]-a[1]);let m=0,k=0;p.forEach((q,i)=>{const d=L?Math.abs((b[0]-a[0])*(a[1]-q[1])-(a[0]-q[0])*(b[1]-a[1]))/L:Math.hypot(q[0]-a[0],q[1]-a[1]);if(d>m){m=d;k=i}});return m>.4?dp(p.slice(0,k+1)).slice(0,-1).concat(dp(p.slice(k))):[a,b]}
@@ -148,7 +148,7 @@ function box(r){let best;r.forEach((a,i)=>{const u=r[(i+1)%r.length].clone().sub
 let {u,v,x0,x1,y0,y1,A}=best;const c=u.clone().multiplyScalar((x0+x1)/2).addScaledVector(v,(y0+y1)/2);let a=(x1-x0)/2,b=(y1-y0)/2;if(b>a){[a,b]=[b,a];[u,v]=[v,u]}
 return{A,a,b,pt:(x,y)=>c.clone().addScaledVector(u,x*a).addScaledVector(v,y*b)}}
 function column(p,y,h){const n=6,r=Array.from({length:n},(_,i)=>new T.Vector2(p.x+.55*Math.cos(i*6.283/n),p.y+.55*Math.sin(i*6.283/n)));walls(r,y,y+h,'#eee6d5',0);cap(r,[],y+h,'#eee6d5',0)}
-let B,body,owner;
+let B,body,owner;const PODIUM=.7; // temple platform height (was a 2 m wall around the columns)
 // entrances: the data lists door numbers ("VI.1.6; VI.1.8; VI.1.24-26") but not where they are
 function doorList(p){return[p.PRIMARY_DOOR,p.SECONDARY_DOOR].flatMap(v=>String(v||'').split(/[;,]/)).map(s=>s.trim()).filter(s=>/\d/.test(s))}
 const doorCount=p=>doorList(p).reduce((n,s)=>{const m=s.match(/(\d+)\s*-\s*(\d+)$/);return n+(m&&+m[2]>+m[1]&&m[2]-m[1]<20?m[2]-m[1]+1:1)},0);
@@ -182,10 +182,11 @@ const roof=roofPalette[n%roofPalette.length];
 const roofSurf=(n%3==0)?4:3;
 const band=base,open=k==8||k==1,start=P.length/9;
 if(k==0){ // temple: podium, colonnade, gabled roof
- walls(r,0,2,band,2);cap(r,holes,2,band,2);
+ d.cols=[];const col_=p=>{d.cols.push(p);column(p,PODIUM,9-PODIUM)};
+ walls(r,0,PODIUM,band,2);cap(r,holes,PODIUM,band,2);
  const nx=Math.max(3,Math.round(q.a/2)),ny=Math.max(2,Math.round(q.b/2));
- for(let i=0;i<=nx;i++)for(const s of[-.85,.85])column(q.pt(-.85+1.7*i/nx,s),2,7);
- for(let i=1;i<ny;i++)for(const s of[-.85,.85])column(q.pt(s,-.85+1.7*i/ny),2,7);
+ for(let i=0;i<=nx;i++)for(const s of[-.85,.85])col_(q.pt(-.85+1.7*i/nx,s));
+ for(let i=1;i<ny;i++)for(const s of[-.85,.85])col_(q.pt(s,-.85+1.7*i/ny));
  const c=[[-.92,-.92],[.92,-.92],[.92,.92],[-.92,.92]].map(p=>q.pt(...p)),e=c.map(p=>at(p,9)),g=[at(q.pt(-.92,0),9+q.b*.45),at(q.pt(.92,0),9+q.b*.45)];
  quad(e[0],e[1],g[1],g[0],roof,roofSurf);quad(e[3],e[2],g[1],g[0],roof,roofSurf);tri(e[0],e[3],g[0],wall,wallSurf);tri(e[1],e[2],g[1],wall,wallSurf);cap(c,[],9,wall,wallSurf);
 }else{
@@ -218,10 +219,10 @@ build();
 const mid=bounds.getCenter(new T.Vector2());
 function home(){const s=innerWidth<700?1.5:1;O.target.set(mid.x,0,mid.y);C.position.set(mid.x-150*s,620*s,mid.y+760*s);O.update()}
 home();// walking
-const EYE=.3+1.83,RADIUS=.45,me={x:0,z:0,yaw:0,pitch:0},keys=new Set();let walking=true;
+const EYE=.3+1.83,RADIUS=.45,me={h:0,x:0,z:0,yaw:0,pitch:0},keys=new Set();let walking=true;
 B.forEach(d=>d.bb=new T.Box2().setFromPoints(d.r).expandByScalar(RADIUS));
 const near=(p,a,b)=>{const dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy||1)));return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy)<RADIUS};
-function blocked(x,z){const p=new T.Vector2(x,z);return B.some(d=>d.bb.containsPoint(p)&&([d.r,...d.holes].some(r=>r.some((a,i)=>near(p,a,r[(i+1)%r.length])))||inside(p,d.r)&&!d.holes.some(o=>inside(p,o))))}
+function blocked(x,z){const p=new T.Vector2(x,z);return B.some(d=>d.cols&&d.cols.some(c=>Math.hypot(c.x-x,c.y-z)<.55+RADIUS))||B.some(d=>d.k!==0&&d.bb.containsPoint(p)&&([d.r,...d.holes].some(r=>r.some((a,i)=>near(p,a,r[(i+1)%r.length])))||inside(p,d.r)&&!d.holes.some(o=>inside(p,o))))}
 // start in the open, about 12 m from the biggest temple that has room, on a street if possible
 function start(){let fallback;for(const d of B.filter(d=>d.k===0).sort((a,b)=>b.area-a.area)){const c=d.q.pt(0,0);
 for(let n=0;n<32;n++){const u=new T.Vector2(Math.cos(n*Math.PI/16),Math.sin(n*Math.PI/16)),p=c.clone();let t=0;
@@ -229,6 +230,26 @@ while(t<150&&inside(p,d.r))p.copy(c).addScaledVector(u,++t);
 let clear=true;for(let s=1;s<=12;s++){p.copy(c).addScaledVector(u,t+s);if(blocked(p.x,p.y))clear=false}
 if(!clear)continue;const spot={p:p.clone(),c};if(streets.some(s=>inside(p,s)))return spot;fallback=fallback||spot}}
 return fallback||{p:mid,c:mid.clone().add(new T.Vector2(0,-1))}}
+// find an unobstructed street spot facing building d (or closest clear spot)
+function spotFor(d){
+  const c=d.q.pt(0,0);let fallback;
+  if(d.front){
+    const m=d.front.a.clone().add(d.front.b).multiplyScalar(.5);
+    for(const dist of [4,6,8,3,10]){
+      const p=m.clone().addScaledVector(d.front.o,dist);
+      if(!blocked(p.x,p.y))return {p,c:m};
+    }
+  }
+  for(let n=0;n<32;n++){
+    const u=new T.Vector2(Math.cos(n*Math.PI/16),Math.sin(n*Math.PI/16)),p=c.clone();let t=0;
+    while(t<150&&inside(p,d.r))p.copy(c).addScaledVector(u,++t);
+    let clear=true;for(let s=1;s<=6;s++){p.copy(c).addScaledVector(u,t+s);if(blocked(p.x,p.y))clear=false}
+    if(!clear)continue;const spot={p:p.clone(),c};
+    if(streets.some(s=>inside(p,s)))return spot;
+    fallback=fallback||spot;
+  }
+  return fallback||{p:c,c};
+}
 const s0=start();me.x=s0.p.x;me.z=s0.p.y;me.yaw=Math.atan2(-(s0.c.x-me.x),-(s0.c.y-me.z));me.pitch=.12;
 function shadows(x,z,s){Object.assign(L.shadow.camera,{left:-s,right:s,top:s,bottom:-s});L.shadow.camera.updateProjectionMatrix();L.position.set(x-500,700,z+350);L.target.position.set(x,0,z);L.target.updateMatrixWorld()}
 function setMode(w){walking=w;keys.clear();O.enabled=!w;C.near=w?.3:2;C.fov=w?70:45;C.updateProjectionMatrix();
@@ -245,14 +266,16 @@ el.onpointermove=e=>{if(!walking||!last)return;me.yaw+=(e.clientX-last[0])*.004;
 el.onpointercancel=()=>down=last=null;
 el.onpointerup=e=>{last=null;if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},C);const h=ray.intersectObject(body)[0];if(!h)return;const d=B[owner[h.faceIndex]];const info=$('info'),doors=doorList(d.props);info.hidden=false;
 info.textContent=`${d.props.GIS_ID||''} ${d.u||'Use not recorded'}. ${doors.length?'Doors '+doors.join(', ')+'. ':''}Footprint about ${Math.round(d.area)} m². `;
-const link=d.props.IMG_Link1;if(/^https?:/.test(link)){const a=document.createElement('a');a.href=link;a.target='_blank';a.rel='noopener';a.textContent='See photos';a.style.color='inherit';info.append(a)}};
+const link=d.props.IMG_Link1;if(/^https?:/.test(link)){const a=document.createElement('a');a.href=link;a.target='_blank';a.rel='noopener';a.textContent='See photos';a.style.color='inherit';info.append(a)}
+if(!walking){if(/^https?:/.test(link))info.append(' · ');const tp=document.createElement('a');tp.href='#';tp.textContent='Teleport';tp.style.color='inherit';tp.onclick=ev=>{ev.preventDefault();const s=spotFor(d);me.x=s.p.x;me.z=s.p.y;me.yaw=Math.atan2(-(s.c.x-me.x),-(s.c.y-me.z));me.pitch=.1;setMode(true)};info.append(tp)}};
 const key=(...c)=>c.some(k=>keys.has(k))?1:0,clock=new T.Clock();
 function walk(dt){me.yaw+=(key('ArrowLeft')-key('ArrowRight'))*1.8*dt;
 let f=key('KeyW','ArrowUp')-key('KeyS','ArrowDown'),r=key('KeyD')-key('KeyA');
 if(f||r){const v=(key('ShiftLeft','ShiftRight')?9:3.5)*dt/Math.hypot(f,r),sin=Math.sin(me.yaw),cos=Math.cos(me.yaw),dx=(r*cos-f*sin)*v,dz=(-r*sin-f*cos)*v,n=Math.ceil(Math.hypot(dx,dz)/.2);
 // small steps, sliding along walls
 for(let i=0;i<n;i++){if(!blocked(me.x+dx/n,me.z))me.x+=dx/n;if(!blocked(me.x,me.z+dz/n))me.z+=dz/n}}
-C.position.set(me.x,EYE,me.z);C.rotation.set(me.pitch,me.yaw,0,'YXZ');shadows(me.x,me.z,90)}
+const tp=new T.Vector2(me.x,me.z),up=B.some(d=>d.k===0&&d.bb.containsPoint(tp)&&inside(tp,d.r));me.h+=((up?PODIUM:0)-me.h)*Math.min(1,dt*8);
+C.position.set(me.x,EYE+me.h,me.z);C.rotation.set(me.pitch,me.yaw,0,'YXZ');shadows(me.x,me.z,90)}
 S.add(L.target);setMode(true);
 function size(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()}
 addEventListener('resize',size);size();R.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);if(walking)walk(dt);R.render(S,C)});
