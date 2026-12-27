@@ -9,7 +9,8 @@ function forum(d){
 const q=d.q,a=q.a,b=q.b,c=q.pt(0,0),uu=q.pt(1,0).clone().sub(c).normalize(),vv=q.pt(0,1).clone().sub(c).normalize(),su=uu.y<0?1:-1;
 const L=(x,y,h)=>[c.x+su*uu.x*x+vv.x*y,h,c.y+su*uu.y*x+vv.y*y],Wv=(x,y)=>new T.Vector2(c.x+su*uu.x*x+vv.x*y,c.y+su*uu.y*x+vv.y*y);
 const TL=Math.min(34,a*.42),xp0=a-TL,pw=11,PH=3.2,ST=7,sw=5.4,FL=.35,D=7.5,ys=b-D,xe=xp0-3,gates=[-30,25],GW=2.2,WALL=12.2;
-const rects=[],FM='#cfc7b4';d.forum=true;d.cols=[];d.fm={c,uu,vv,su,a,b,xp0,pw,PH,ST,sw,gates,GW,rects,L,Wv,xe,ys};
+const NG=[-(pw+b)/2,(pw+b)/2],GA=1.9,BW=5.2;
+const rects=[],FM='#cfc7b4';d.forum=true;d.cols=[];d.fm={c,uu,vv,su,a,b,xp0,pw,PH,ST,sw,gates,GW,rects,L,Wv,xe,ys,NG,GA};
 const bx=(x0,x1,y0,y1,h0,h1,col,surf)=>{quad(L(x0,y0,h0),L(x1,y0,h0),L(x1,y0,h1),L(x0,y0,h1),col,surf);quad(L(x0,y1,h0),L(x1,y1,h0),L(x1,y1,h1),L(x0,y1,h1),col,surf);
  quad(L(x0,y0,h0),L(x0,y1,h0),L(x0,y1,h1),L(x0,y0,h1),col,surf);quad(L(x1,y0,h0),L(x1,y1,h0),L(x1,y1,h1),L(x1,y0,h1),col,surf);quad(L(x0,y0,h1),L(x1,y0,h1),L(x1,y1,h1),L(x0,y1,h1),col,surf)};
 const solid=(x0,x1,y0,y1,h0,h1,col,surf)=>{bx(x0,x1,y0,y1,h0,h1,col,surf);rects.push([x0,x1,y0,y1])};
@@ -69,7 +70,15 @@ for(const [y0,y1] of[[-b,-b+.8],[b-.8,b]]){
  wall(x,a,y0,y1)
 }
 part('forum: outer wall east (x=+a)');
-wall(a-.8,a,-b,b);
+// two brick arches let the streets north of the forum through the back wall (one each side of the temple)
+{const BR='#b0623f',IN='#8f4b30',seg=(y0,y1,col,surf)=>{if(y1>y0)bx(a-.8,a,y0,y1,0,WALL,col,surf)},SP=3,N=12;let y=-b;
+ for(const yc of NG){seg(y,yc-BW,WC,1);seg(yc-BW,yc-GA,BR,2);seg(yc+GA,yc+BW,BR,2);y=yc+BW;
+  const top=v=>SP+Math.sqrt(Math.max(0,GA*GA-(v-yc)**2));
+  for(let i=0;i<N;i++){const y1=yc-GA+2*GA*i/N,y2=yc-GA+2*GA*(i+1)/N,h1=top(y1),h2=top(y2);
+   quad(L(a-.8,y1,h1),L(a-.8,y2,h2),L(a-.8,y2,WALL),L(a-.8,y1,WALL),BR,2);quad(L(a,y1,h1),L(a,y2,h2),L(a,y2,WALL),L(a,y1,WALL),BR,2);
+   quad(L(a-.8,y1,h1),L(a,y1,h1),L(a,y2,h2),L(a-.8,y2,h2),IN,2)}
+  for(const s of[-1,1])for(const x of[a-.83,a+.03]){const m=yc+s*(GA+1.6);quad(L(x,m-.6,1),L(x,m+.6,1),L(x,m+.6,4.2),L(x,m-.6,4.2),'#3a2a20',7)}}
+ seg(y,b,WC,1)}
 part('forum: outer wall west (x=-a) segment from y=-b to -GW');
 wall(-a,-a+.8,-b,-GW);
 part('forum: outer wall west (x=-a) segment from y=+GW to +b');
@@ -106,7 +115,7 @@ part('forum: triumphal arches');
 for(const yc of[-(pw+b)/2,(pw+b)/2]){const xa=xp0+2;solid(xa,xa+4,yc-3.7,yc-2.2,FL,6.2,E,2);solid(xa,xa+4,yc+2.2,yc+3.7,FL,6.2,E,2);bx(xa,xa+4,yc-3.7,yc+3.7,6.2,7.6,E,2);bx(xa+.4,xa+3.6,yc-3.2,yc+3.2,7.6,9.2,E,2)}}
 function forumBlocked(x,z,R){const d=LM;if(!d)return false;const f=d.fm,dx=x-f.c.x,dz=z-f.c.y,X=f.su*(dx*f.uu.x+dz*f.uu.y),Y=dx*f.vv.x+dz*f.vv.y,{a,b}=f;
 if(Math.abs(X)>a+R||Math.abs(Y)>b+R)return false;
-if(Math.abs(X)>a-R||Math.abs(Y)>b-R){const side=Math.abs(Y)>b-R&&Math.abs(X)<a-R&&f.gates.some(g=>Math.abs(X-g)<f.GW-R),south=X<0&&Math.abs(Y)<f.GW-R&&X<-a+R;return !(side||south)}
+if(Math.abs(X)>a-R||Math.abs(Y)>b-R){const side=Math.abs(Y)>b-R&&Math.abs(X)<a-R&&f.gates.some(g=>Math.abs(X-g)<f.GW-R),south=X<0&&Math.abs(Y)<f.GW-R&&X<-a+R,north=X>a-R&&f.NG.some(g=>Math.abs(Y-g)<f.GA-R);return !(side||south||north)}
 if(d.fm.rects.some(r=>X>r[0]-R&&X<r[1]+R&&Y>r[2]-R&&Y<r[3]+R))return true;
 if(X>f.xp0-R&&Math.abs(Y)<f.pw+R&&!(X>f.xp0+R&&Math.abs(Y)<f.pw-R)&&!(X<f.xp0+R&&Math.abs(Y)<f.sw-R))return true;
 return false}
