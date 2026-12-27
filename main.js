@@ -3,7 +3,7 @@ import {landmarks,byId} from './landmarks/index.js';
 const info=document.getElementById('info');
 let geo=window.GEO;
 const BASE='https://mapsmania.github.io/pompeii/',get=async n=>{const r=await fetch(BASE+n);if(!r.ok)throw Error(n+' '+r.status);return r.json()};
-try{geo=geo||await Promise.all([get('updatedbuildings.geojson'),get('pompeii_streets.geojson'),get('vetti.geojson').catch(()=>null)])}
+try{geo=geo||await Promise.all([get('pompeii_buildings.geojson'),get('pompeii_streets.geojson'),get('vetti.geojson').catch(()=>null)])}
 catch(e){info.hidden=false;info.textContent='Could not load the GeoJSON files. Serve this folder over HTTP with both files beside index.html.';return}
 const RAD=Math.PI/180,pr=([x,y])=>[(x-14.487)*111320*Math.cos(40.751*RAD),-(y-40.751)*111320];
 function dp(p){if(p.length<3)return p;const a=p[0],b=p[p.length-1],L=Math.hypot(b[0]-a[0],b[1]-a[1]);let m=0,k=0;p.forEach((q,i)=>{const d=L?Math.abs((b[0]-a[0])*(a[1]-q[1])-(a[0]-q[0])*(b[1]-a[1]))/L:Math.hypot(q[0]-a[0],q[1]-a[1]);if(d>m){m=d;k=i}});return m>.4?dp(p.slice(0,k+1)).slice(0,-1).concat(dp(p.slice(k))):[a,b]}
