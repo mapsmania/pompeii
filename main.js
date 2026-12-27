@@ -2,11 +2,14 @@ import {landmarks,byId} from './landmarks/index.js';
 (async()=>{
 const info=document.getElementById('info');
 let geo=window.GEO;
-try{geo=geo||await Promise.all(['buildings','streets'].map(async n=>{const r=await fetch(`https://mapsmania.github.io/pompeii/pompeii_${n}.geojson`);if(!r.ok)throw Error(r.status);return r.json()}))}
+const BASE='https://mapsmania.github.io/pompeii/',get=async n=>{const r=await fetch(BASE+n);if(!r.ok)throw Error(n+' '+r.status);return r.json()};
+try{geo=geo||await Promise.all([get('updatedbuildings.geojson'),get('pompeii_streets.geojson'),get('vetti.geojson').catch(()=>null)])}
 catch(e){info.hidden=false;info.textContent='Could not load the GeoJSON files. Serve this folder over HTTP with both files beside index.html.';return}
 const RAD=Math.PI/180,pr=([x,y])=>[(x-14.487)*111320*Math.cos(40.751*RAD),-(y-40.751)*111320];
 function dp(p){if(p.length<3)return p;const a=p[0],b=p[p.length-1],L=Math.hypot(b[0]-a[0],b[1]-a[1]);let m=0,k=0;p.forEach((q,i)=>{const d=L?Math.abs((b[0]-a[0])*(a[1]-q[1])-(a[0]-q[0])*(b[1]-a[1]))/L:Math.hypot(q[0]-a[0],q[1]-a[1]);if(d>m){m=d;k=i}});return m>.4?dp(p.slice(0,k+1)).slice(0,-1).concat(dp(p.slice(k))):[a,b]}
 const load=fc=>fc.features.flatMap(f=>(f.geometry.type==='MultiPolygon'?f.geometry.coordinates:[f.geometry.coordinates]).map(p=>{const [o,...h]=p.map(r=>dp(r.map(pr)).slice(0,-1));return{props:f.properties,rings:[o,...h.filter(x=>x.length>2)]}}).filter(x=>x.rings[0].length>2));
+// the detailed House of the Vettii plan replaces its simple footprint
+if(geo[2]&&!geo[0].features.some(f=>f.properties.GIS_ID==='VI.15-1'))geo[0].features.push(geo[2].features[0]);
 const BD=load(geo[0]),SD=load(geo[1]).map(x=>x.rings);
 const T=THREE,$=i=>document.getElementById(i);
 // key, label, colour, wall height; order = priority for mixed use
@@ -370,7 +373,7 @@ const uses=K.map((k,i)=>u.includes(k[0])?i:-1).filter(i=>i>=0);
 let front=null,len=2;const ccw=T.ShapeUtils.area(r)>0;
 r.forEach((a,i)=>{const b=r[(i+1)%r.length],d=b.clone().sub(a),l=d.length();if(l<=len)return;const o=new T.Vector2(d.y,-d.x).divideScalar(ccw?l:-l),m=a.clone().add(b).multiplyScalar(.5).addScaledVector(o,2);if(streets.some(s=>inside(m,s))){len=l;front={a,b,o}}});
 return{props,u,r,holes,uses,k:uses.length?uses[0]:4,q:box(r),area:Math.abs(T.ShapeUtils.area(r)),front}});
-const ctx={T,tri,quad,column,cap,walls,at,nearSeg:(...a)=>nearSeg(...a),part:s=>{const p=curPart;if(s!==undefined)curPart=s;return p}};landmarks.forEach(l=>l.init(ctx));
+const ctx={data:{vetti:geo[2]},project:pr,T,tri,quad,column,cap,walls,at,nearSeg:(...a)=>nearSeg(...a),part:s=>{const p=curPart;if(s!==undefined)curPart=s;return p}};landmarks.forEach(l=>l.init(ctx));
 const t0=performance.now();build();console.info('[pompeii] initial build',Math.round(performance.now()-t0),'ms,',P.length/9,'triangles');
 const mid=bounds.getCenter(new T.Vector2());
 function home(){const s=innerWidth<700?1.5:1;O.target.set(mid.x,0,mid.y);C.position.set(mid.x-150*s,620*s,mid.y+760*s);O.update()}
