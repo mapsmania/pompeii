@@ -12,6 +12,13 @@ canvas{display:block;touch-action:none}
 #mode{left:10px;top:calc(10px + env(safe-area-inset-top,0px))}
 .pad{display:none;width:52px;height:48px}
 @media(pointer:coarse){.pad{display:block}#info{left:10px;right:auto;bottom:auto;top:64px}}
+#info{right:auto;left:10px;max-width:260px}
+#card{position:fixed;top:0;right:0;bottom:0;z-index:3;width:min(360px,88vw);box-sizing:border-box;overflow:auto;background:var(--p);color:var(--i);border-left:5px solid var(--r);box-shadow:-4px 0 18px rgba(0,0,0,.25);padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(105%);transition:transform .25s}
+#card.open{transform:none}
+#card h2{font:24px Marcellus,Georgia,serif;margin:0 28px 2px 0}#card .sub{margin:0 0 10px;opacity:.7;font-size:12px}
+#card img{display:block;width:100%;max-height:220px;object-fit:cover;margin:8px 0}
+#card .x{position:absolute;top:8px;right:10px;width:32px;height:32px;font-size:24px;line-height:1;cursor:pointer;background:none;border:0;color:inherit}
+#card ul{padding-left:18px;margin:10px 0}#card .muted{opacity:.7;font-style:italic}#card .attr{font-size:11px;opacity:.65}#card a{color:var(--r)}
 </style></head><body>
 <button id="mode" class="ui">Map view</button>
 <button class="ui pad" data-k="KeyW" aria-label="Forward" style="left:66px;bottom:calc(70px + env(safe-area-inset-bottom,0px))">▲</button><button class="ui pad" data-k="ArrowLeft" aria-label="Turn left" style="left:10px;bottom:calc(16px + env(safe-area-inset-bottom,0px))">◀</button><button class="ui pad" data-k="KeyS" aria-label="Back" style="left:66px;bottom:calc(16px + env(safe-area-inset-bottom,0px))">▼</button><button class="ui pad" data-k="ArrowRight" aria-label="Turn right" style="left:122px;bottom:calc(16px + env(safe-area-inset-bottom,0px))">▶</button>
