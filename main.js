@@ -2,6 +2,7 @@ import {landmarks,byId} from './landmarks/index.js';
 import {initCard,showCard} from './card.js';
 import {WIKI_OVERRIDES} from './wiki-overrides.js';
 import {addScenery} from './scenery.js';
+import {ENTRANCES} from './entrances.js';
 (async()=>{
 const info=document.getElementById('info');
 let geo=window.GEO;
@@ -17,6 +18,13 @@ if(geo[2]){const vf=geo[2].features[0],oldF=geo[0].features.find(f=>f.properties
  geo[0].features.push({...vf,properties:{...(oldF&&oldF.properties),...vf.properties,WIKIDATA_ID:null,WIKIPEDIA_TITLE:'House of the Vettii',ENRICHED_NAME:'House of the Vettii (VI.15.1)'}})}
 for(const f of geo[0].features){const t=WIKI_OVERRIDES[f.properties.GIS_ID];if(t){f.properties.WIKIPEDIA_TITLE=t;f.properties.WIKIDATA_ID=null}}
 const BD=load(geo[0]),SD=load(geo[1]).map(x=>x.rings);
+// where two footprints share a wall, find the middle of the shared stretch for each listed doorway
+const segDist=(p,a,b)=>{const dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy||1)));return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy)};
+const entrances=ENTRANCES.map(sp=>{const A=BD.find(b=>b.props.GIS_ID===sp.from),Z=BD.find(b=>b.props.GIS_ID===sp.to);if(!A||!Z)return null;
+ const ra=A.rings[0].map(p=>new T.Vector2(p[0],p[1])),rb=Z.rings[0].map(p=>new T.Vector2(p[0],p[1])),near=p=>Math.min(...rb.map((c,i)=>segDist(p,c,rb[(i+1)%rb.length]))),byEdge=new Map();
+ ra.forEach((a,i)=>{const b=ra[(i+1)%ra.length],l=a.distanceTo(b);for(let t=.5;t<l;t+=.5){const p=a.clone().lerp(b,t/l);if(near(p)<1.2)byEdge.set(i,(byEdge.get(i)||[]).concat({p,i}))}});
+ const best=[...byEdge.values()].sort((x,y)=>y.length-x.length)[0];if(!best)return null;const mid=best[Math.floor(best.length/2)],a=ra[mid.i],b=ra[(mid.i+1)%ra.length],u=b.clone().sub(a).normalize(),cen=ra.reduce((s,p)=>s.add(p),new T.Vector2()).multiplyScalar(1/ra.length),o=new T.Vector2(u.y,-u.x);
+ if(o.dot(mid.p.clone().sub(cen))<0)o.multiplyScalar(-1);return{...sp,p:mid.p,u,o}}).filter(Boolean);
 const T=THREE,$=i=>document.getElementById(i);
 // key, label, colour, wall height; order = priority for mixed use
 const K=[['Temple','Temples','#f4efe4',9],['Public','Public buildings','#d8c8a4',7],['Guild','Guilds','#8a5a83',7],['Urban Supply','Water supply','#3f8ea8',4],['Private','Houses','#d9a35b',6],['Shops','Shops','#b8442f',4.5],['Workshops','Workshops','#77664f',4],['Entertainment','Entertainment','#2f6b5a',5],['Market Garden','Market gardens','#7d8f3e',1.5]];
@@ -197,6 +205,7 @@ d.r.forEach((a,i)=>{const e=d.r[(i+1)%d.r.length].clone().sub(a),l=e.length();if
 for(let t=.8;t<=l-.8;t+=1){const p=a.clone().addScaledVector(u,t);if([1,2.5,4].some(m=>onStreet(p.clone().addScaledVector(o,m))))spots.push({p,u,o,room:2*Math.min(t,l-t)})}});
 const doors=[],n=Math.min(doorCount(d.props),Math.ceil(spots.length/2));
 for(let i=0;i<n;i++){const s=spots[Math.floor((i+.5)*spots.length/n)];if(!doors.some(q=>q.p.distanceTo(s.p)<1.8))doors.push(s)}
+for(const e of entrances)if(e.from===d.props.GIS_ID&&!doors.some(q=>q.p.distanceTo(e.p)<1.8))doors.push({p:e.p,u:e.u,o:e.o,room:40,width:e.width,top:e.top});
 return{doors,windows:spots.filter((s,i)=>i%4==1&&doors.every(q=>q.p.distanceTo(s.p)>2.2))}}
 function edgeDoorGaps(d,r){
 const doors=(d.open||(d.open=layout(d))).doors;
@@ -208,7 +217,7 @@ return r.map((a,i)=>{
   const t=door.p.clone().sub(a).dot(e)/(len*len);
   if(t<0||t>1||a.clone().addScaledVector(e,t).distanceTo(door.p)>.12)return;
   const shop=d.uses.includes(5)&&(j>0||!d.uses.includes(4));
-  const w=Math.min(shop?2.8:1.7,door.room-.2);
+  const w=Math.min(door.width||(shop?2.8:1.7),door.room-.2);
   const half=w/(2*len);
   gaps.push([Math.max(0,t-half),Math.min(1,t+half)]);
  });
@@ -227,8 +236,8 @@ r.forEach((a,i)=>{
   const nearest=a.clone().addScaledVector(e,t);
   if(nearest.distanceTo(door.p)>.12)return;
   const shop=d.uses.includes(5)&&(j>0||!d.uses.includes(4));
-  const w=Math.min(shop?2.8:1.7,door.room-.2);
-  const top=shop?2.9:3.1;
+  const w=Math.min(door.width||(shop?2.8:1.7),door.room-.2);
+  const top=door.top||(shop?2.9:3.1);
   const half=w/(2*len);
   cuts.push({lo:Math.max(0,t-half),hi:Math.min(1,t+half),top});
  });
@@ -374,7 +383,7 @@ else if(k==0){
    for(let i=0;i<4;i++){const j=(i+1)%4;quad(ci[i],ci[j],co[j],co[i],'#e8e0ce',8)}
   }else{curPart=label+': roof ridge';quad(...t,roof,roofSurf)}}
  else{curPart=label+': roof cap';cap(r,holes,h-.3,roof,roofSurf)}
- if(k==1){curPart=label+': public colonnade';d.cols=d.cols||[];r.forEach((a,i)=>{const b=r[(i+1)%r.length],l=a.distanceTo(b),m=Math.floor(l/4);for(let j=0;j<m;j++){const p=a.clone().lerp(b,(j+.5)/m);d.cols.push(p);column(p,0,6);}if(m)quad(at(a,6),at(b,6),at(b,7),at(a,7),wall,wallSurf)})}
+ if(k==1){curPart=label+': public colonnade';d.cols=d.cols||[];const dd=(d.open||(d.open=layout(d))).doors;r.forEach((a,i)=>{const b=r[(i+1)%r.length],l=a.distanceTo(b),m=Math.floor(l/4);for(let j=0;j<m;j++){const p=a.clone().lerp(b,(j+.5)/m);if(dd.some(q=>q.p.distanceTo(p)<(q.width||1.7)/2+.7))continue;d.cols.push(p);column(p,0,6);}if(m)quad(at(a,6),at(b,6),at(b,7),at(a,7),wall,wallSurf)})}
  if(k==8){for(let i=-2;i<=2;i++)for(const s of[-.4,.4]){const p=q.pt(i*.35,s);if(!inside(p,r))continue;
   curPart=label+': tree trunk';treeTrunk(p,.05,1.75,.22,'#6b4a2f');
   curPart=label+': garden trees';const t=at(p,5),c=[[-2,0],[0,-2],[2,0],[0,2]].map(([x,z])=>[p.x+x,1.5,p.y+z]);c.forEach((v,j)=>tri(v,c[(j+1)%4],t,'#47682f',7))}}
@@ -391,7 +400,7 @@ let front=null,len=2;const ccw=T.ShapeUtils.area(r)>0;
 r.forEach((a,i)=>{const b=r[(i+1)%r.length],d=b.clone().sub(a),l=d.length();if(l<=len)return;const o=new T.Vector2(d.y,-d.x).divideScalar(ccw?l:-l),m=a.clone().add(b).multiplyScalar(.5).addScaledVector(o,2);if(streets.some(s=>inside(m,s))){len=l;front={a,b,o}}});
 return{props,u,r,holes,uses,k:uses.length?uses[0]:4,q:box(r),area:Math.abs(T.ShapeUtils.area(r)),front}});
 initCard();
-const ctx={data:{vetti:geo[2]},project:pr,T,tri,quad,column,cap,walls,at,nearSeg:(...a)=>nearSeg(...a),part:s=>{const p=curPart;if(s!==undefined)curPart=s;return p}};landmarks.forEach(l=>l.init(ctx));
+const ctx={entrances,data:{vetti:geo[2]},project:pr,T,tri,quad,column,cap,walls,at,nearSeg:(...a)=>nearSeg(...a),part:s=>{const p=curPart;if(s!==undefined)curPart=s;return p}};landmarks.forEach(l=>l.init(ctx));
 const t0=performance.now();build();console.info('[pompeii] initial build',Math.round(performance.now()-t0),'ms,',P.length/9,'triangles');
 const mid=bounds.getCenter(new T.Vector2());
 function home(){const s=innerWidth<700?1.5:1;O.target.set(mid.x,0,mid.y);C.position.set(mid.x-150*s,620*s,mid.y+760*s);O.update()}
