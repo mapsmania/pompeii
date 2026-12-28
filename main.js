@@ -1,6 +1,7 @@
 import {landmarks,byId} from './landmarks/index.js';
 import {initCard,showCard} from './card.js';
 import {WIKI_OVERRIDES} from './wiki-overrides.js';
+import {addScenery} from './scenery.js';
 (async()=>{
 const info=document.getElementById('info');
 let geo=window.GEO;
@@ -21,10 +22,11 @@ const T=THREE,$=i=>document.getElementById(i);
 const K=[['Temple','Temples','#f4efe4',9],['Public','Public buildings','#d8c8a4',7],['Guild','Guilds','#8a5a83',7],['Urban Supply','Water supply','#3f8ea8',4],['Private','Houses','#d9a35b',6],['Shops','Shops','#b8442f',4.5],['Workshops','Workshops','#77664f',4],['Entertainment','Entertainment','#2f6b5a',5],['Market Garden','Market gardens','#7d8f3e',1.5]];
 const R=new T.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;document.body.prepend(R.domElement);
 const S=new T.Scene();S.background=new T.Color('#b9cbd3');
-const C=new T.PerspectiveCamera(45,1,2,8000),O=new T.OrbitControls(C,R.domElement);O.maxPolarAngle=1.45;O.minDistance=30;O.maxDistance=2600;O.screenSpacePanning=false;
+const C=new T.PerspectiveCamera(45,1,2,40000),O=new T.OrbitControls(C,R.domElement);O.maxPolarAngle=1.45;O.minDistance=30;O.maxDistance=2600;O.screenSpacePanning=false;
 S.add(new T.HemisphereLight('#fff6e6','#6b5a48',.7));
 const L=new T.DirectionalLight('#ffe8c4',.85);L.position.set(-500,700,350);L.castShadow=true;L.shadow.mapSize.set(4096,4096);Object.assign(L.shadow.camera,{left:-900,right:900,top:900,bottom:-900,far:2000});L.shadow.bias=-.0005;L.shadow.normalBias=.6;S.add(L);
 const ground=new T.Mesh(new T.PlaneGeometry(6000,6000),new T.MeshLambertMaterial({color:'#b8a884'}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;S.add(ground);
+addScenery(T,S,pr);
 const V=a=>a.map(p=>new T.Vector2(...p));
 // Geometry buffers: P (positions), Col (vertex colors), Surf (explicit surface slot per triangle), Part (label per triangle)
 let P=[],Col=[],Surf=[],Part=[],curPart='';
