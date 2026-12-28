@@ -1,15 +1,18 @@
 import {landmarks,byId} from './landmarks/index.js';
+import {initCard,showCard} from './card.js';
 (async()=>{
 const info=document.getElementById('info');
 let geo=window.GEO;
 const BASE='https://mapsmania.github.io/pompeii/',get=async n=>{const r=await fetch(BASE+n);if(!r.ok)throw Error(n+' '+r.status);return r.json()};
-try{geo=geo||await Promise.all([get('pompeii_buildings.geojson'),get('pompeii_streets.geojson'),get('vetti.geojson').catch(()=>null)])}
+try{geo=geo||await Promise.all([get('pompeii_buildings_enriched.geojson'),get('pompeii_streets.geojson'),get('vetti.geojson').catch(()=>null)])}
 catch(e){info.hidden=false;info.textContent='Could not load the GeoJSON files. Serve this folder over HTTP with both files beside index.html.';return}
 const RAD=Math.PI/180,pr=([x,y])=>[(x-14.487)*111320*Math.cos(40.751*RAD),-(y-40.751)*111320];
 function dp(p){if(p.length<3)return p;const a=p[0],b=p[p.length-1],L=Math.hypot(b[0]-a[0],b[1]-a[1]);let m=0,k=0;p.forEach((q,i)=>{const d=L?Math.abs((b[0]-a[0])*(a[1]-q[1])-(a[0]-q[0])*(b[1]-a[1]))/L:Math.hypot(q[0]-a[0],q[1]-a[1]);if(d>m){m=d;k=i}});return m>.4?dp(p.slice(0,k+1)).slice(0,-1).concat(dp(p.slice(k))):[a,b]}
 const load=fc=>fc.features.flatMap(f=>(f.geometry.type==='MultiPolygon'?f.geometry.coordinates:[f.geometry.coordinates]).map(p=>{const [o,...h]=p.map(r=>dp(r.map(pr)).slice(0,-1));return{props:f.properties,rings:[o,...h.filter(x=>x.length>2)]}}).filter(x=>x.rings[0].length>2));
-// the detailed House of the Vettii plan replaces its simple footprint
-if(geo[2]&&!geo[0].features.some(f=>f.properties.GIS_ID==='VI.15-1'))geo[0].features.push(geo[2].features[0]);
+// the detailed House of the Vettii plan replaces its simple footprint and uses the Wikipedia article for the whole house (the enriched file's Q-code there is only the secondary entrance)
+if(geo[2]){const vf=geo[2].features[0],oldF=geo[0].features.find(f=>f.properties.GIS_ID==='VI.15-1');
+ geo[0].features=geo[0].features.filter(f=>f.properties.GIS_ID!=='VI.15-1');
+ geo[0].features.push({...vf,properties:{...(oldF&&oldF.properties),...vf.properties,WIKIDATA_ID:null,WIKIPEDIA_TITLE:'House of the Vettii',ENRICHED_NAME:'House of the Vettii (VI.15.1)'}})}
 const BD=load(geo[0]),SD=load(geo[1]).map(x=>x.rings);
 const T=THREE,$=i=>document.getElementById(i);
 // key, label, colour, wall height; order = priority for mixed use
@@ -383,6 +386,7 @@ const uses=K.map((k,i)=>u.includes(k[0])?i:-1).filter(i=>i>=0);
 let front=null,len=2;const ccw=T.ShapeUtils.area(r)>0;
 r.forEach((a,i)=>{const b=r[(i+1)%r.length],d=b.clone().sub(a),l=d.length();if(l<=len)return;const o=new T.Vector2(d.y,-d.x).divideScalar(ccw?l:-l),m=a.clone().add(b).multiplyScalar(.5).addScaledVector(o,2);if(streets.some(s=>inside(m,s))){len=l;front={a,b,o}}});
 return{props,u,r,holes,uses,k:uses.length?uses[0]:4,q:box(r),area:Math.abs(T.ShapeUtils.area(r)),front}});
+initCard();
 const ctx={data:{vetti:geo[2]},project:pr,T,tri,quad,column,cap,walls,at,nearSeg:(...a)=>nearSeg(...a),part:s=>{const p=curPart;if(s!==undefined)curPart=s;return p}};landmarks.forEach(l=>l.init(ctx));
 const t0=performance.now();build();console.info('[pompeii] initial build',Math.round(performance.now()-t0),'ms,',P.length/9,'triangles');
 const mid=bounds.getCenter(new T.Vector2());
@@ -450,6 +454,7 @@ el.onpointerup=e=>{last=null;if(!down||Math.hypot(e.clientX-down[0],e.clientY-do
 console.log('clicked',d.props.GIS_ID,part,h.point);
 panel.textContent=`${d.props.GIS_ID||''} ${d.u||'Use not recorded'}. Part: ${part}. Hit at x=${h.point.x.toFixed(1)}, y=${h.point.y.toFixed(1)}, z=${h.point.z.toFixed(1)}. ${doors.length?'Doors '+doors.join(', ')+'. ':''}Footprint about ${Math.round(d.area)} m². `;
 const link=d.props.IMG_Link1;if(/^https?:/.test(link)){const a=document.createElement('a');a.href=link;a.target='_blank';a.rel='noopener';a.textContent='See photos';a.style.color='inherit';panel.append(a)}
+showCard({props:d.props,area:d.area,doors});
 if(!walking){if(/^https?:/.test(link))panel.append(' · ');const tp=document.createElement('a');tp.href='#';tp.textContent='Teleport';tp.style.color='inherit';tp.onclick=ev=>{ev.preventDefault();const s=spotFor(d);me.x=s.p.x;me.z=s.p.y;me.yaw=Math.atan2(-(s.c.x-me.x),-(s.c.y-me.z));me.pitch=.1;setMode(true)};panel.append(tp)}};
 const key=(...c)=>c.some(k=>keys.has(k))?1:0,clock=new T.Clock();
 const mapRight=new T.Vector3(),mapFwd=new T.Vector3();
