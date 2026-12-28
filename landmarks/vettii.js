@@ -25,18 +25,33 @@ cap(d.r,garden?[garden]:[],.31,'#f4ece2',10);
 if(garden){const c=garden.reduce((s,p)=>s.add(p),new T.Vector2()).multiplyScalar(1/garden.length),k=3,nrm=(a,b)=>{const e=b.clone().sub(a).normalize(),n=new T.Vector2(-e.y,e.x),m=a.clone().lerp(b,.5);return n.dot(m.clone().sub(c))<0?n.multiplyScalar(-1):n};
  const ring=garden.map((p,i)=>{const n0=nrm(garden[(i+garden.length-1)%garden.length],p),n1=nrm(p,garden[(i+1)%garden.length]);return p.clone().addScaledVector(n0.clone().add(n1),k/(1+n0.dot(n1)))});
  cap(ring,[garden],.313,'#ffffff',11);cap(garden,[],.32,'#6f8a3a',6)}
-// door: the vestibule mouth on the east wall, just east of the bath
-const vest=of('vestibule').map(line);let gap=null;
-if(vest.length>=2){const A=vest[0][0],B=vest[1][0],M=A.clone().lerp(B,.5);let bi=0,bd=1e9;d.r.forEach((a,i)=>{const dd=dist(M,a,d.r[(i+1)%d.r.length]);if(dd<bd){bd=dd;bi=i}});
- const a=d.r[bi],b=d.r[(bi+1)%d.r.length],u=b.clone().sub(a).normalize(),sa=A.clone().sub(a).dot(u),sb=B.clone().sub(a).dot(u),lo=Math.min(sa,sb),hi=Math.max(sa,sb);
- gap={bi,p0:a.clone().addScaledVector(u,lo),p1:a.clone().addScaledVector(u,hi)}}
+// openings in the outer wall: the main door at the vestibule mouth (east wall) and the taberna gate on the south facade
+const vest=of('vestibule').map(line);
+const wr=d.r.filter((p,i)=>{const a=d.r[(i+d.r.length-1)%d.r.length],b=d.r[(i+1)%d.r.length],e0=p.clone().sub(a).normalize(),e1=b.clone().sub(p).normalize();return Math.abs(e0.x*e1.y-e0.y*e1.x)>.1}); // collinear vertices merged
+const edgeOf=P=>{let bi=0,bd=1e9;wr.forEach((a,i)=>{const dd=dist(P,a,wr[(i+1)%wr.length]);if(dd<bd){bd=dd;bi=i}});return bi};
+const gaps=[],addGap=(P0,P1,kind)=>{const bi=edgeOf(P0.clone().lerp(P1,.5)),a=wr[bi],u=wr[(bi+1)%wr.length].clone().sub(a).normalize(),s0=P0.clone().sub(a).dot(u),s1=P1.clone().sub(a).dot(u);gaps.push({bi,lo:Math.min(s0,s1),hi:Math.max(s0,s1),kind})};
+if(vest.length>=2)addGap(vest[0][0],vest[1][0],'door');
+{let P0=null;for(const f of of('wall')){const l=line(f);for(const p of[l[0],l[l.length-1]])if(wr.some((a,i)=>dist(p,a,wr[(i+1)%wr.length])<.3)&&(!P0||p.y>P0.y))P0=p} // southernmost interior wall meeting the outer wall
+ if(P0){const bi=edgeOf(P0),a=wr[bi],b=wr[(bi+1)%wr.length];let u=b.clone().sub(a).normalize();if(u.x<0)u.multiplyScalar(-1);
+  const c=P0.clone().addScaledVector(u,5.8),L=a.distanceTo(b),t=c.clone().sub(a).dot(b.clone().sub(a).normalize());if(t+1.7<L-.3&&t-1.7>.3)addGap(c.clone().addScaledVector(u,-1.7),c.clone().addScaledVector(u,1.7),'gate')}}
+// the taberna gate: brick piers and lintel, stone threshold, two timber leaves standing open inward
+const gate=(p0,p1,u)=>{part('House of the Vettii: south entrance, taberna gate');
+ const mid=p0.clone().lerp(p1,.5),cen=d.r.reduce((s,p)=>s.add(p),new T.Vector2()).multiplyScalar(1/d.r.length);let n=new T.Vector2(-u.y,u.x);if(n.dot(cen.clone().sub(mid))<0)n.multiplyScalar(-1);
+ wallBox(p0,p1,.5,3.9,WH,'#b0623f',2);wallBox(p0,p1,.7,.31,.37,'#d0c6b0',2);
+ wallBox(p0,p0.clone().addScaledVector(u,.55),.7,.3,3.9,'#b0623f',2);wallBox(p1.clone().addScaledVector(u,-.55),p1,.7,.3,3.9,'#b0623f',2);
+ const L=p0.distanceTo(p1)/2-.05,c=Math.cos(75*Math.PI/180),s=Math.sin(75*Math.PI/180);
+ for(const [h,dir] of[[p0,u.clone().multiplyScalar(c).addScaledVector(n,s)],[p1,u.clone().multiplyScalar(-c).addScaledVector(n,s)]]){const e=h.clone().addScaledVector(dir,L);
+  wallBox(h,e,.14,.37,3.6,'#5a3a22',7);for(const y of[.9,2.6])wallBox(h,e,.17,y,y+.14,'#26262a',7);pieces.push([h,e])}};
 // atrium: a mosaic floor around the bath (impluvium), laid out along the line from the front door to the bath
 let M=null,ax=null,pp=null;
 if(vest.length>=2&&bath){M=vest[0][0].clone().lerp(vest[1][0],.5);const bc=bath.reduce((s,p)=>s.add(p),new T.Vector2()).multiplyScalar(1/bath.length);ax=bc.clone().sub(M).normalize();pp=new T.Vector2(-ax.y,ax.x);
  const cA=bc.clone().addScaledVector(ax,.6),R=(sa,sb)=>cA.clone().addScaledVector(ax,sa*4.8).addScaledVector(pp,sb*5.6);cap([R(1,1),R(1,-1),R(-1,-1),R(-1,1)],[],.316,'#ffffff',9)}
 part('House of the Vettii: outer walls');
-d.r.forEach((a,i)=>{const b=d.r[(i+1)%d.r.length];
- if(gap&&gap.bi===i){solid(a,gap.p0,.5,WH);solid(gap.p1,b,.5,WH);wallBox(gap.p0,gap.p1,.5,3.4,WH,EXT,1)}else solid(a,b,.5,WH)});
+wr.forEach((a,i)=>{const b=wr[(i+1)%wr.length],L=a.distanceTo(b),u=b.clone().sub(a).normalize();let cur=0;
+ for(const g of gaps.filter(g=>g.bi===i).sort((x,y)=>x.lo-y.lo)){const p0=a.clone().addScaledVector(u,g.lo),p1=a.clone().addScaledVector(u,g.hi);
+  if(g.lo>cur)solid(a.clone().addScaledVector(u,cur),p0,.5,WH);
+  if(g.kind==='gate')gate(p0,p1,u);else wallBox(p0,p1,.5,3.4,WH,EXT,1);cur=g.hi}
+ if(cur<L)solid(a.clone().addScaledVector(u,cur),b,.5,WH)});
 part('House of the Vettii: interior walls');
 for(const f of of('wall')){const l=line(f);for(let i=0;i+1<l.length;i++)solid(l[i],l[i+1],.45,WH)}
 part('House of the Vettii: vestibule');
