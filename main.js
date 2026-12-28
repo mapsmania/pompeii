@@ -5,6 +5,7 @@ import {addScenery} from './scenery.js';
 import {ENTRANCES} from './entrances.js';
 (async()=>{
 const info=document.getElementById('info');
+const T=THREE,$=i=>document.getElementById(i); 
 let geo=window.GEO;
 const BASE='https://mapsmania.github.io/pompeii/',get=async n=>{const r=await fetch(BASE+n);if(!r.ok)throw Error(n+' '+r.status);return r.json()};
 try{geo=geo||await Promise.all([get('pompeii_buildings_enriched.geojson'),get('pompeii_streets.geojson'),get('vetti.geojson').catch(()=>null)])}
@@ -25,7 +26,6 @@ const entrances=ENTRANCES.map(sp=>{const A=BD.find(b=>b.props.GIS_ID===sp.from),
  ra.forEach((a,i)=>{const b=ra[(i+1)%ra.length],l=a.distanceTo(b);for(let t=.5;t<l;t+=.5){const p=a.clone().lerp(b,t/l);if(near(p)<1.2)byEdge.set(i,(byEdge.get(i)||[]).concat({p,i}))}});
  const best=[...byEdge.values()].sort((x,y)=>y.length-x.length)[0];if(!best)return null;const mid=best[Math.floor(best.length/2)],a=ra[mid.i],b=ra[(mid.i+1)%ra.length],u=b.clone().sub(a).normalize(),cen=ra.reduce((s,p)=>s.add(p),new T.Vector2()).multiplyScalar(1/ra.length),o=new T.Vector2(u.y,-u.x);
  if(o.dot(mid.p.clone().sub(cen))<0)o.multiplyScalar(-1);return{...sp,p:mid.p,u,o}}).filter(Boolean);
-const T=THREE,$=i=>document.getElementById(i);
 // key, label, colour, wall height; order = priority for mixed use
 const K=[['Temple','Temples','#f4efe4',9],['Public','Public buildings','#d8c8a4',7],['Guild','Guilds','#8a5a83',7],['Urban Supply','Water supply','#3f8ea8',4],['Private','Houses','#d9a35b',6],['Shops','Shops','#b8442f',4.5],['Workshops','Workshops','#77664f',4],['Entertainment','Entertainment','#2f6b5a',5],['Market Garden','Market gardens','#7d8f3e',1.5]];
 const R=new T.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;document.body.prepend(R.domElement);
