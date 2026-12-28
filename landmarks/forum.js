@@ -1,8 +1,8 @@
 // forum (VII.8-1): Paved piazza, two-storey porticoes, gated outer wall, Temple of Jupiter
 // Helpers come from the core through init(ctx); everything else is local to this file.
-let T,tri,quad,column,cap,walls,at,part,nearSeg,LM=null;
+let T,tri,quad,column,cap,walls,at,part,nearSeg,EN=[],LM=null;
 export const id='VII.8-1',name='forum';
-export function init(ctx){({T,tri,quad,column,cap,walls,at,part,nearSeg}=ctx)}
+export function init(ctx){({T,tri,quad,column,cap,walls,at,part,nearSeg}=ctx);EN=ctx.entrances||[]}
 export function build(d){LM=d;forum(d)}
 export const blocked=forumBlocked,height=forumHeight,start=forumStart;
 function forum(d){
@@ -10,7 +10,11 @@ const q=d.q,a=q.a,b=q.b,c=q.pt(0,0),uu=q.pt(1,0).clone().sub(c).normalize(),vv=q
 const L=(x,y,h)=>[c.x+su*uu.x*x+vv.x*y,h,c.y+su*uu.y*x+vv.y*y],Wv=(x,y)=>new T.Vector2(c.x+su*uu.x*x+vv.x*y,c.y+su*uu.y*x+vv.y*y);
 const TL=Math.min(34,a*.42),xp0=a-TL,pw=11,PH=3.2,ST=7,sw=5.4,FL=.35,D=7.5,ys=b-D,xe=xp0-3,gates=[-30,25],GW=2.2,WALL=12.2;
 const NG=[-(pw+b)/2,(pw+b)/2],GA=1.9,BW=5.2;
-const rects=[],FM='#cfc7b4';d.forum=true;d.cols=[];d.fm={c,uu,vv,su,a,b,xp0,pw,PH,ST,sw,gates,GW,rects,L,Wv,xe,ys,NG,GA};
+// gates in the two long walls: fixed ones plus a gap wherever a neighbour's entrance (entrances.js) meets this wall
+const sg=[[],[]];for(const g of gates)for(const s of sg)s.push({g,w:GW});
+for(const e of EN.filter(e=>e.to===id)){const X=su*((e.p.x-c.x)*uu.x+(e.p.y-c.y)*uu.y),Y=(e.p.x-c.x)*vv.x+(e.p.y-c.y)*vv.y;if(Math.abs(Y)>b-4)sg[Y<0?0:1].push({g:X,w:e.width/2})}
+sg.forEach(s=>s.sort((p,q)=>p.g-q.g));
+const rects=[],FM='#cfc7b4';d.forum=true;d.cols=[];d.fm={c,uu,vv,su,a,b,xp0,pw,PH,ST,sw,gates,sg,GW,rects,L,Wv,xe,ys,NG,GA};
 const bx=(x0,x1,y0,y1,h0,h1,col,surf)=>{quad(L(x0,y0,h0),L(x1,y0,h0),L(x1,y0,h1),L(x0,y0,h1),col,surf);quad(L(x0,y1,h0),L(x1,y1,h0),L(x1,y1,h1),L(x0,y1,h1),col,surf);
  quad(L(x0,y0,h0),L(x0,y1,h0),L(x0,y1,h1),L(x0,y0,h1),col,surf);quad(L(x1,y0,h0),L(x1,y1,h0),L(x1,y1,h1),L(x1,y0,h1),col,surf);quad(L(x0,y0,h1),L(x1,y0,h1),L(x1,y1,h1),L(x0,y1,h1),col,surf)};
 const solid=(x0,x1,y0,y1,h0,h1,col,surf)=>{bx(x0,x1,y0,y1,h0,h1,col,surf);rects.push([x0,x1,y0,y1])};
@@ -59,7 +63,7 @@ const WC='#caa575',wall=(x0,x1,y0,y1)=>bx(x0,x1,y0,y1,0,WALL,WC,1);
 for(const [y0,y1] of[[-b,-b+.8],[b-.8,b]]){
  const side=y0<0?'south (y=-b)':'north (y=+b)';
  let x=-a;
- for(const g of gates){
+ for(const {g,w:GW} of sg[y0<0?0:1]){
   part('forum: outer wall '+side+' segment');
   wall(x,g-GW,y0,y1);
   part('forum: outer wall '+side+' lintel over gate at x='+g);
@@ -115,7 +119,7 @@ part('forum: triumphal arches');
 for(const yc of[-(pw+b)/2,(pw+b)/2]){const xa=xp0+2;solid(xa,xa+4,yc-3.7,yc-2.2,FL,6.2,E,2);solid(xa,xa+4,yc+2.2,yc+3.7,FL,6.2,E,2);bx(xa,xa+4,yc-3.7,yc+3.7,6.2,7.6,E,2);bx(xa+.4,xa+3.6,yc-3.2,yc+3.2,7.6,9.2,E,2)}}
 function forumBlocked(x,z,R){const d=LM;if(!d)return false;const f=d.fm,dx=x-f.c.x,dz=z-f.c.y,X=f.su*(dx*f.uu.x+dz*f.uu.y),Y=dx*f.vv.x+dz*f.vv.y,{a,b}=f;
 if(Math.abs(X)>a+R||Math.abs(Y)>b+R)return false;
-if(Math.abs(X)>a-R||Math.abs(Y)>b-R){const side=Math.abs(Y)>b-R&&Math.abs(X)<a-R&&f.gates.some(g=>Math.abs(X-g)<f.GW-R),south=X<0&&Math.abs(Y)<f.GW-R&&X<-a+R,north=X>a-R&&f.NG.some(g=>Math.abs(Y-g)<f.GA-R);return !(side||south||north)}
+if(Math.abs(X)>a-R||Math.abs(Y)>b-R){const side=Math.abs(Y)>b-R&&Math.abs(X)<a-R&&f.sg[Y<0?0:1].some(({g,w})=>Math.abs(X-g)<w-R),south=X<0&&Math.abs(Y)<f.GW-R&&X<-a+R,north=X>a-R&&f.NG.some(g=>Math.abs(Y-g)<f.GA-R);return !(side||south||north)}
 if(d.fm.rects.some(r=>X>r[0]-R&&X<r[1]+R&&Y>r[2]-R&&Y<r[3]+R))return true;
 if(X>f.xp0-R&&Math.abs(Y)<f.pw+R&&!(X>f.xp0+R&&Math.abs(Y)<f.pw-R)&&!(X<f.xp0+R&&Math.abs(Y)<f.sw-R))return true;
 return false}
