@@ -107,6 +107,13 @@ const marble=makeTex(g=>{
 },9);
 const marbleBump=makeTex(g=>{fill(g,'#909090');blotch(g,50,40,'120,120,120',.12);},8);
 
+// floor textures: 9 black-and-white mosaic, 10 opus signinum (cement with white chips), 11 opus sectile (coloured marble tiles)
+const mosaic=makeTex(g=>{const W='#f1ead9',Bk='#1d1a18';fill(g,W);for(let i=0;i<8;i++)for(let j=0;j<8;j++){const x=i*64,y=j*64,inv=(i+j)%2,f=inv?W:Bk,b=inv?Bk:W;
+ g.fillStyle=b;g.fillRect(x,y,64,64);g.fillStyle=f;g.fillRect(x+6,y+6,52,52);g.fillStyle=b;g.fillRect(x+13,y+13,38,38);g.fillStyle=f;g.fillRect(x+22,y+22,20,20)}
+ g.strokeStyle='rgba(110,100,85,.4)';g.lineWidth=1;for(let k=0;k<=512;k+=8){g.beginPath();g.moveTo(k,0);g.lineTo(k,512);g.moveTo(0,k);g.lineTo(512,k);g.stroke()}},14);
+const signinum=makeTex(g=>{fill(g,'#c07a62');blotch(g,70,60,'110,50,40',.25);blotch(g,40,40,'230,190,170',.2);for(let i=0;i<2200;i++){const v=205+rnd()*50|0;g.fillStyle=rnd()<.8?`rgb(${v},${v-8},${v-24})`:'#8d8a84';const s=1.2+rnd()*2.6;g.fillRect(rnd()*512,rnd()*512,s,s)}},16);
+const sectile=makeTex(g=>{const P=['#efe9dc','#7b2d26','#5f7a55','#cfa74e','#8b8b86'];fill(g,'#3e352c');for(let i=0;i<8;i++)for(let j=0;j<8;j++){const x=i*64,y=j*64,a=(i*3+j*5)%5,b=(a+1+(i+j)%3)%5;
+ g.fillStyle=P[a];g.fillRect(x+3,y+3,58,58);g.fillStyle=P[b];g.beginPath();g.moveTo(x+32,y+9);g.lineTo(x+55,y+32);g.lineTo(x+32,y+55);g.lineTo(x+9,y+32);g.fill()}},12);
 const stdMat=(map,bumpMap,bumpScale=.08,rough=.92)=>new T.MeshStandardMaterial({map,bumpMap:bumpMap||null,bumpScale,roughness:rough,metalness:0,vertexColors:true,side:T.DoubleSide});
 const MATS=[
   stdMat(plaster,plasterBump,.07,.95),   // 0 plaster
@@ -117,9 +124,12 @@ const MATS=[
   stdMat(basalt,basalt,.2,.84),          // 5 basalt
   stdMat(earth,earth,.08,.97),           // 6 earth
   stdMat(null,null,0,.85),               // 7 plain (water, awnings, doors)
-  stdMat(marble,marbleBump,.03,.38)      // 8 polished marble
+  stdMat(marble,marbleBump,.03,.38),     // 8 polished marble
+  stdMat(mosaic,null,0,.55),             // 9 mosaic floor
+  stdMat(signinum,null,0,.9),            // 10 opus signinum floor
+  stdMat(sectile,null,0,.45)             // 11 opus sectile floor
 ];
-const SIZE=[4.2,4.5,3.8,2.2,2.4,5,6,1,3.5];
+const SIZE=[4.2,4.5,3.8,2.2,2.4,5,6,1,3.5,4,2.5,4];
 
 // sort triangles by explicit surface slot (Surf[t]) and add deterministic per-building UV jitter
 let partOf=[];
