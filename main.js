@@ -1,5 +1,6 @@
 import {landmarks,byId} from './landmarks/index.js';
 import {initCard,showCard} from './card.js';
+import {WIKI_OVERRIDES} from './wiki-overrides.js';
 (async()=>{
 const info=document.getElementById('info');
 let geo=window.GEO;
@@ -13,6 +14,7 @@ const load=fc=>fc.features.flatMap(f=>(f.geometry.type==='MultiPolygon'?f.geomet
 if(geo[2]){const vf=geo[2].features[0],oldF=geo[0].features.find(f=>f.properties.GIS_ID==='VI.15-1');
  geo[0].features=geo[0].features.filter(f=>f.properties.GIS_ID!=='VI.15-1');
  geo[0].features.push({...vf,properties:{...(oldF&&oldF.properties),...vf.properties,WIKIDATA_ID:null,WIKIPEDIA_TITLE:'House of the Vettii',ENRICHED_NAME:'House of the Vettii (VI.15.1)'}})}
+for(const f of geo[0].features){const t=WIKI_OVERRIDES[f.properties.GIS_ID];if(t){f.properties.WIKIPEDIA_TITLE=t;f.properties.WIKIDATA_ID=null}}
 const BD=load(geo[0]),SD=load(geo[1]).map(x=>x.rings);
 const T=THREE,$=i=>document.getElementById(i);
 // key, label, colour, wall height; order = priority for mixed use
