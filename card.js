@@ -6,15 +6,15 @@ let el,token=0;
 const h=(tag,attrs={},...kids)=>{const e=document.createElement(tag);for(const [k,v] of Object.entries(attrs))k==='text'?e.textContent=v:e.setAttribute(k,v);for(const c of kids.flat())if(c)e.append(c);return e};
 const link=(href,text)=>/^https?:\/\//.test(href)?h('a',{href,target:'_blank',rel:'noopener',text}):null;
 const j=async u=>{const r=await fetch(u);if(!r.ok)throw Error(r.status);return r.json()};
-async function summary(lang,title){const s=await j(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g,'_'))}`);
- return{lang,title:s.title,extract:s.extract,desc:s.description,thumb:s.thumbnail&&s.thumbnail.source,page:s.content_urls&&s.content_urls.desktop.page}}
+async function summary(lang,full){const [title,section]=full.split('#'),s=await j(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g,'_'))}`);
+ return{lang,title:s.title,extract:s.extract,desc:s.description,thumb:s.thumbnail&&s.thumbnail.source,page:s.content_urls&&s.content_urls.desktop.page+(section?'#'+section:'')}}
 export async function lookup(p){const key=p.WIKIDATA_ID||p.WIKIPEDIA_TITLE;if(!key)return null;if(cache.has(key))return cache.get(key);
  const out={};
  if(p.WIKIDATA_ID){const r=await j(`${WD}?action=wbgetentities&ids=${p.WIKIDATA_ID}&props=labels|descriptions|sitelinks|claims&languages=en|it&sitefilter=enwiki|itwiki&format=json&origin=*`),e=r.entities&&r.entities[p.WIKIDATA_ID];
   if(e){out.label=(e.labels.en||e.labels.it||{}).value;out.desc=(e.descriptions.en||{}).value;
    const img=e.claims&&e.claims.P18&&e.claims.P18[0].mainsnak.datavalue;if(img)out.file=img.value;
    const sl=e.sitelinks||{};if(sl.enwiki)out.wp=['en',sl.enwiki.title];else if(sl.itwiki)out.wp=['it',sl.itwiki.title]}}
- if(!out.wp&&p.WIKIPEDIA_TITLE)out.wp=['en',p.WIKIPEDIA_TITLE];
+ if(p.WIKIPEDIA_TITLE)out.wp=['en',p.WIKIPEDIA_TITLE]; // an explicit article wins over the Wikidata sitelink
  if(out.wp)try{out.article=await summary(...out.wp)}catch{}
  cache.set(key,out);return out}
 export function initCard(){el=h('aside',{id:'card',role:'complementary','aria-label':'Building information'});document.body.append(el);
