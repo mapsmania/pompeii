@@ -3,6 +3,7 @@ import {initCard,showCard} from './card.js';
 import {WIKI_OVERRIDES} from './wiki-overrides.js';
 import {addScenery} from './scenery.js';
 import {ENTRANCES} from './entrances.js';
+import {streetFurniture} from './street-furniture.js';
 (async()=>{
 const info=document.getElementById('info');
 const T=THREE,$=i=>document.getElementById(i);
@@ -163,12 +164,14 @@ if(own){all('o').forEach((v,i)=>own[i]=v);partOf=all('i').map(t=>Part[t]||'')}
 const m=new T.Mesh(geo,MATS);m.receiveShadow=true;S.add(m);return m}
 
 // streets
+const inside=(p,r)=>{let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[i],b=r[j];if(a.y>p.y!=b.y>p.y&&p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x)c=!c}return c};
 earth.repeat.set(1,1);ground.material.map=earth;ground.geometry.attributes.uv.array.forEach((v,i,a)=>a[i]=v*1000);
 curPart='street';
 for(const rings of SD){const [o,...h]=rings.map(V);cap(o,h,.3,'#5d5a57',5);for(const r of[o,...h])walls(r,0,.3,'#c4b9a2',2)}
+curPart='street pavement and kerbs';
+try{console.info('[pompeii] street furniture',streetFurniture({T,tri,quad,at,inside},SD.map(rs=>rs.map(V)),BD.map(b=>V(b.rings[0]))));}catch(e){console.warn('[pompeii] street furniture skipped',e)} // decoration must never stop the city loading
 mesh();
 
-const inside=(p,r)=>{let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[i],b=r[j];if(a.y>p.y!=b.y>p.y&&p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x)c=!c}return c};
 const streets=SD.map(s=>V(s[0]));
 // smallest rectangle around a footprint, long side first
 function box(r){let best;r.forEach((a,i)=>{const u=r[(i+1)%r.length].clone().sub(a).normalize(),v=new T.Vector2(-u.y,u.x);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const p of r){const x=p.dot(u),y=p.dot(v);x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}const A=(x1-x0)*(y1-y0);if(!best||A<best.A)best={A,u,v,x0,x1,y0,y1}});
