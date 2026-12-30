@@ -4,5 +4,8 @@ import * as amphitheatre from './amphitheatre.js';
 import * as forum from './forum.js';
 import * as theatre from './theatre.js';
 import * as vettii from './vettii.js';
-export const landmarks=[amphitheatre,forum,theatre,vettii];
-export const byId=new Map(landmarks.map(l=>[l.id,l]));
+import * as macellum from './macellum.js';
+// a module exports build() to replace the generic building, or decorate() to add detail to it
+export const landmarks=[amphitheatre,forum,theatre,vettii,macellum];
+export const byId=new Map(landmarks.filter(l=>l.build).map(l=>[l.id,l]));
+export const decorators=new Map(landmarks.filter(l=>l.decorate).map(l=>[l.id,l]));
