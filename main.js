@@ -4,6 +4,7 @@ import {WIKI_OVERRIDES} from './wiki-overrides.js';
 import {addScenery} from './scenery.js';
 import {ENTRANCES} from './entrances.js';
 import {streetFurniture} from './street-furniture.js';
+import {addDecals} from './decals.js';
 (async()=>{
 const info=document.getElementById('info');
 const T=THREE,$=i=>document.getElementById(i);
@@ -333,7 +334,7 @@ function buildCounters(){
 function build(){
 P=[];Col=[];Surf=[];owner=[];Part=[];curPart='';
 B.forEach((d,n)=>{const {r,holes,k,q}=d,base=K[k][2];
-const H=K[k][3]+(n%4)*.4;
+const H=K[k][3]+(n%4)*.4;d.H=H;
 const wallPalette=['#e6d3ac','#d8b98c','#eadfc6','#cf9f78','#dcc8ae','#cfa88a'];
 const wall=wallPalette[n%wallPalette.length];
 const wallSurf=(k==0||k==1)?2:(n%3==0?1:0);
@@ -406,6 +407,7 @@ return{props,u,r,holes,uses,k:uses.length?uses[0]:4,q:box(r),area:Math.abs(T.Sha
 initCard();
 const ctx={footprints:()=>B,inside:(...a)=>inside(...a),entrances,data:{vetti:geo[2]},project:pr,T,tri,quad,column,cap,walls,at,nearSeg:(...a)=>nearSeg(...a),part:s=>{const p=curPart;if(s!==undefined)curPart=s;return p}};landmarks.forEach(l=>l.init(ctx));
 const t0=performance.now();build();console.info('[pompeii] initial build',Math.round(performance.now()-t0),'ms,',P.length/9,'triangles');
+try{console.info('[pompeii] decals',JSON.stringify(addDecals({T,scene:S,renderer:R,B,layout})))}catch(e){console.warn('[pompeii] decals skipped',e)};
 const mid=bounds.getCenter(new T.Vector2());
 function home(){const s=innerWidth<700?1.5:1;O.target.set(mid.x,0,mid.y);C.position.set(mid.x-150*s,620*s,mid.y+760*s);O.update()}
 home();// walking
