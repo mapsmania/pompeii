@@ -179,89 +179,105 @@ part('House of the Vettii: atrium fresco');
 // Bedroom frescoes
 part('House of the Vettii: bedroom frescoes');
 
-function bedroomFresco(a,b,roomCentre,palette) {
-  const A=pj(a), B=pj(b), C=pj(roomCentre);
+function bedroomFresco(a, b, roomCentre, palette) {
+  const A = pj(a), B = pj(b), C = pj(roomCentre);
 
-  const u=B.clone().sub(A).normalize();
-  const mid=A.clone().add(B).multiplyScalar(.5);
+  const u = B.clone().sub(A).normalize();
+  const mid = A.clone().add(B).multiplyScalar(0.5);
 
   // Normal pointing into the bedroom
-  const n=new T.Vector2(-u.y,u.x);
-  if(n.dot(C.clone().sub(mid))<0) n.negate();
+  const n = new T.Vector2(-u.y, u.x);
+  if (n.dot(C.clone().sub(mid)) < 0) n.negate();
 
-  // Keep the painting just in front of the wall
-  const P=(s,y)=>[
-  mid.x+u.x*s+n.x*.236,
-  y,
-  mid.y+u.y*s+n.y*.236
+  const BASE_D = 0.236;
+  const P = (s, y, dz = 0) => [
+    mid.x + u.x * s + n.x * (BASE_D + dz),
+    y,
+    mid.y + u.y * s + n.y * (BASE_D + dz),
   ];
 
-  const rect=(s0,y0,s1,y1,col)=>{
-    quad(P(s0,y0),P(s1,y0),P(s1,y1),P(s0,y1),col,7);
+  const rect = (s0, y0, s1, y1, col, dz = 0) => {
+    quad(P(s0, y0, dz), P(s1, y0, dz), P(s1, y1, dz), P(s0, y1, dz), col, 7);
   };
 
-  const {red,black,ochre,cream}=palette;
-  const bottom=1.35, top=2.95;
+  const { red, black, ochre, cream, gold = '#d8b367' } = palette;
+  const bottom = 1.35, top = 2.95;
 
-  // Outer frame and decorative borders
-  rect(-.91,bottom,.91,top,ochre);
-  rect(-.84,bottom+.07,.84,top-.07,black);
-  rect(-.78,bottom+.13,.78,top-.13,red);
+  // 1. Outer frame, dado-like base rail & upper frieze
+  rect(-0.91, bottom, 0.91, top, ochre, 0.000);
+  rect(-0.84, bottom + 0.07, 0.84, top - 0.07, black, 0.002);
+  rect(-0.78, bottom + 0.13, 0.78, top - 0.13, red, 0.004);
 
-  // Central painted panel
-  rect(-.49,1.62,.49,2.72,ochre);
-  rect(-.43,1.68,.43,2.66,black);
-  rect(-.37,1.74,.37,2.60,red);
+  // Thin gold fillet lines around the wall field
+  rect(-0.80, bottom + 0.11, -0.78, top - 0.11, gold, 0.005);
+  rect(0.78, bottom + 0.11, 0.80, top - 0.11, gold, 0.005);
 
-  // Small central scene: stylised figure and decorative motifs
-  rect(-.25,1.87,.25,2.43,ochre);
-  rect(-.20,1.92,.20,2.38,cream);
-
-  // Figure
-  rect(-.055,2.23,.055,2.32,red); // head
-  rect(-.09,2.02,.09,2.22,black); // body
-  tri(P(-.09,2.02),P(.09,2.02),P(0,1.88),red,7);
-
-  // Side panels
-  for(const s of [-.66,.66]) {
-    rect(s-.075,1.72,s+.075,2.55,ochre);
-    rect(s-.035,1.79,s+.035,2.48,cream);
-
-    // Small ornamental squares
-    rect(s-.10,2.65,s+.10,2.72,ochre);
-    rect(s-.10,1.48,s+.10,1.55,ochre);
+  // Upper & lower ornamental borders with subtle rhythm
+  rect(-0.78, 2.79, 0.78, 2.85, ochre, 0.006);
+  rect(-0.78, 1.43, 0.78, 1.49, ochre, 0.006);
+  for (let i = -6; i <= 6; i++) {
+    const sx = i * 0.115;
+    quad(
+      P(sx - 0.022, 2.82, 0.008), P(sx, 2.845, 0.008),
+      P(sx + 0.022, 2.82, 0.008), P(sx, 2.795, 0.008),
+      red, 7
+    );
   }
 
-  // Upper and lower borders
-  rect(-.78,2.79,.78,2.85,ochre);
-  rect(-.78,1.43,.78,1.49,ochre);
+  // 2. Central framed pinax + architectural pediment accent
+  rect(-0.49, 1.62, 0.49, 2.72, ochre, 0.006);
+  rect(-0.43, 1.68, 0.43, 2.66, black, 0.008);
+  rect(-0.37, 1.74, 0.37, 2.60, red, 0.010);
+
+  // Subtle pediment crown above the niche
+  tri(
+    P(-0.44, 2.66, 0.011),
+    P(0.44, 2.66, 0.011),
+    P(0, 2.76, 0.011),
+    gold, 7
+  );
+
+  // Inner mythological panel
+  rect(-0.25, 1.87, 0.25, 2.43, ochre, 0.012);
+  rect(-0.20, 1.92, 0.20, 2.38, cream, 0.014);
+
+  // Stylized figure: draped lower body, torso, head, and crown/halo accent
+  tri(P(-0.13, 1.94, 0.016), P(0.13, 1.94, 0.016), P(0, 2.12, 0.016), red, 7);
+  rect(-0.09, 2.04, 0.09, 2.22, black, 0.017);
+  rect(-0.055, 2.23, 0.055, 2.32, red, 0.018);
+  rect(-0.07, 2.325, 0.07, 2.345, gold, 0.019);
+
+  // 3. Side panels with vertical candelabra/garland motifs
+  for (const s of [-0.66, 0.66]) {
+    rect(s - 0.075, 1.72, s + 0.075, 2.55, ochre, 0.006);
+    rect(s - 0.035, 1.79, s + 0.035, 2.48, cream, 0.008);
+
+    // Slender vertical stem + small rosettes
+    rect(s - 0.008, 1.84, s + 0.008, 2.43, gold, 0.010);
+    for (const y of [1.96, 2.14, 2.32]) {
+      rect(s - 0.024, y - 0.015, s + 0.024, y + 0.015, red, 0.011);
+    }
+
+    // Corner/edge ornamental squares
+    rect(s - 0.10, 2.65, s + 0.10, 2.72, ochre, 0.009);
+    rect(s - 0.10, 1.48, s + 0.10, 1.55, ochre, 0.009);
+  }
 }
 
 // Northwest bedroom 1
 bedroomFresco(
-  [14.484346,40.752156],
-  [14.484377,40.752108],
-  [14.484360,40.752180],
-  {
-    red:0x9d3026,
-    black:0x342321,
-    ochre:0xc18a43,
-    cream:0xe5c99a
-  }
+  [14.484346, 40.752156],
+  [14.484377, 40.752108],
+  [14.484360, 40.752180],
+  { red: '#9d3026', black: '#342321', ochre: '#c18a43', cream: '#e5c99a', gold: '#dcb86c' }
 );
 
 // Northwest bedroom 2
 bedroomFresco(
-  [14.484428,40.752124],
-  [14.484394,40.752173],
-  [14.484435,40.752175],
-  {
-    red:0x8b2925,
-    black:0x242326,
-    ochre:0xb88745,
-    cream:0xd9c49b
-  }
-); 
-
+  [14.484428, 40.752124],
+  [14.484394, 40.752173],
+  [14.484435, 40.752175],
+  { red: '#8b2925', black: '#242326', ochre: '#b88745', cream: '#d9c49b', gold: '#cfa85f' }
+);
 part('House of the Vettii: roof');
 cap(d.r,garden?[garden]:[],WH,'#b96443',3)}
