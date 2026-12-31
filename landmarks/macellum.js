@@ -31,6 +31,60 @@ for(let k=0;k<N;k++){const p=V(R,ang(k)),sq=(h,hh,w,col)=>{const s=[[1,1],[1,-1]
 for(let k=0;k<N;k++)wallBox(V(R,ang(k)),V(R,ang(k+1)),.28,5.0,5.45,WOOD2,7);
 const apex=[c.x,7.6,c.y];for(let k=0;k<N;k++)tri(at(V(R+.7,ang(k)),5.0),at(V(R+.7,ang(k+1)),5.0),apex,k%2?WOOD:WOOD2,7);
 
+// Doorways for VII.9-21: VII.9.8 (garden/side), VII.9.7 (wide), VII.9.19 (east/south)
+const doorways = [
+  { name: 'VII.9.8', pos: new T.Vector2(-169.3, 91.8), halfW: 0.95, clearR: 1.8, wide: false },
+  { name: 'VII.9.7', pos: new T.Vector2(-186.8, 115.7), halfW: 1.65, clearR: 2.5, wide: true },
+  { name: 'VII.9.19', pos: new T.Vector2(-149.4, 120.8), halfW: 1.05, clearR: 1.9, wide: false },
+];
+
+const polyCen = d.r.reduce((s, p) => s.add(p), new T.Vector2()).multiplyScalar(1 / d.r.length);
+
+// Project a doorway hit onto the closest perimeter edge of d.r
+const projectToEdge = (pt) => {
+  let best = { dist: 1e9, edgeIdx: 0, proj: pt.clone(), u: new T.Vector2(1, 0), n: new T.Vector2(0, 1) };
+  for (let i = 0; i < d.r.length; i++) {
+    const a = d.r[i], b = d.r[(i + 1) % d.r.length];
+    const seg = b.clone().sub(a), lenSq = seg.lengthSq();
+    if (lenSq < 1e-6) continue;
+    const t = Math.max(0, Math.min(1, pt.clone().sub(a).dot(seg) / lenSq));
+    const proj = a.clone().addScaledVector(seg, t);
+    const dist = pt.distanceTo(proj);
+    if (dist < best.dist) {
+      const u = seg.clone().normalize();
+      let n = new T.Vector2(-u.y, u.x);
+      const mid = a.clone().lerp(b, 0.5);
+      if (n.dot(polyCen.clone().sub(mid)) < 0) n.negate();
+      best = { dist, edgeIdx: i, proj, u, n };
+    }
+  }
+  return best;
+};
+
+part('Macellum: doorways (VII.9.8, VII.9.7, VII.9.19)');
+for (const door of doorways) {
+  const hit = projectToEdge(door.pos);
+  const p0 = hit.proj.clone().addScaledVector(hit.u, -door.halfW);
+  const p1 = hit.proj.clone().addScaledVector(hit.u, door.halfW);
+  const lintelH = door.wide ? 3.85 : 3.35;
+
+  // Threshold & jamb piers (helps break up the core wall even if the core didn't cut an opening)
+  wallBox(p0, p1, 0.72, FL, FL + 0.08, MARBLE, 8);
+  wallBox(p0, p0.clone().addScaledVector(hit.u, 0.42), 0.76, FL + 0.08, lintelH, TUFF, 2);
+  wallBox(p1.clone().addScaledVector(hit.u, -0.42), p1, 0.76, FL + 0.08, lintelH, TUFF, 2);
+  wallBox(p0, p1, 0.56, lintelH, 5.2, '#b0623f', 2);
+
+  // Open timber leaves swung inward so sightlines stay readable
+  const leafLen = door.halfW - 0.12;
+  const ang = 72 * Math.PI / 180;
+  const cA = Math.cos(ang), sA = Math.sin(ang);
+  for (const [hinge, sign] of [[p0, 1], [p1, -1]]) {
+    const dir = hit.u.clone().multiplyScalar(sign * cA).addScaledVector(hit.n, sA).normalize();
+    const tip = hinge.clone().addScaledVector(dir, leafLen);
+    wallBox(hinge, tip, 0.12, FL + 0.08, lintelH - 0.25, WOOD2, 7);
+  }
+} 
+
 // Perimeter market stalls along the colonnade bays (zero main.js changes)
 part('Macellum: market stalls');
 {
