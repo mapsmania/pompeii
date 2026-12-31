@@ -517,5 +517,24 @@ const tp=new T.Vector2(me.x,me.z),up=B.some(d=>d.k===0&&d.bb.containsPoint(tp)&&
 C.position.set(me.x,EYE+me.h,me.z);C.rotation.set(me.pitch,me.yaw,0,'YXZ');shadows(me.x,me.z,90)}
 S.add(L.target);setMode(true);
 function size(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()}
-addEventListener('resize',size);size();R.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);if(walking)walk(dt);else panMap(dt);if(crowd)crowd.update(dt,walking?me.x:O.target.x,walking?me.z:O.target.z);R.render(S,C)});
+addEventListener('resize',size);size();
+
+//errorcheck
+S.traverse(obj => {
+  if (!obj.isMesh) return;
+  const g = obj.geometry;
+  const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+  const needsUV = mats.some(m => m && (m.map || m.bumpMap || m.normalMap));
+  const needsCol = mats.some(m => m && m.vertexColors);
+  if (!g?.attributes?.position || (needsUV && !g.attributes.uv) || (needsCol && !g.attributes.color)) {
+    console.warn('[bad mesh]', obj.name || obj.type, {
+      needsUV, hasUV: !!g?.attributes?.uv,
+      needsCol, hasCol: !!g?.attributes?.color,
+      isInstanced: !!obj.isInstancedMesh,
+      hasInstanceColor: !!obj.instanceColor,
+    });
+  }
+}); 
+ 
+R.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);if(walking)walk(dt);else panMap(dt);if(crowd)crowd.update(dt,walking?me.x:O.target.x,walking?me.z:O.target.z);R.render(S,C)});
 })();
