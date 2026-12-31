@@ -33,4 +33,54 @@ const apex=[c.x,7.6,c.y];for(let k=0;k<N;k++)tri(at(V(R+.7,ang(k)),5.0),at(V(R+.
 part('Macellum: rotunda well and drainage trough');
 const well=ring(.75,8);walls(well,FL,1.0,'#b9ad96',2);cap(well,[],1.0,'#b9ad96',2);cap(ring(.5,8),[],1.02,'#14120f',7);d.cols.push(c.clone());
 const dir=new T.Vector2(Math.cos(trough),Math.sin(trough)),side=new T.Vector2(-dir.y,dir.x),s0=c.clone().addScaledVector(dir,.8),s1=c.clone().addScaledVector(dir,Ri+1.6);
-quad(at(s0.clone().addScaledVector(side,.2),FL+.03),at(s1.clone().addScaledVector(side,.2),FL+.03),at(s1.clone().addScaledVector(side,-.2),FL+.03),at(s0.clone().addScaledVector(side,-.2),FL+.03),'#6e665a',2)}
+quad(at(s0.clone().addScaledVector(side,.2),FL+.03),at(s1.clone().addScaledVector(side,.2),FL+.03),at(s1.clone().addScaledVector(side,-.2),FL+.03),at(s0.clone().addScaledVector(side,-.2),FL+.03),'#6e665a',2);
+
+// Recessed trough curbs + darker wet channel
+wallBox(
+  s0.clone().addScaledVector(side,0.24),
+  s1.clone().addScaledVector(side,0.24),
+  0.08,FL+0.02,FL+0.14,MARBLE,8
+);
+wallBox(
+  s0.clone().addScaledVector(side,-0.24),
+  s1.clone().addScaledVector(side,-0.24),
+  0.08,FL+0.02,FL+0.14,MARBLE,8
+);
+quad(
+  at(s0.clone().addScaledVector(side,0.19),FL+0.035),
+  at(s1.clone().addScaledVector(side,0.19),FL+0.035),
+  at(s1.clone().addScaledVector(side,-0.19),FL+0.035),
+  at(s0.clone().addScaledVector(side,-0.19),FL+0.035),
+  '#4d4942',2
+);
+
+// Fishmonger marble slabs along alternating inner bays (skipping trough bay k === 0)
+part('Macellum: fishmonger slabs and roof trim');
+for(let k=1;k<N;k+=2){
+  const a=V(Ri-0.35,ang(k)),b=V(Ri-0.35,ang(k+1));
+  wallBox(a,b,0.42,FL+0.02,FL+0.78,MARBLE,8);
+}
+
+// Radial rafters + apex cap under the wooden roof
+for(let k=0;k<N;k++){
+  const p=V(R+0.55,ang(k));
+  const q=V(0.35,ang(k));
+  wallBox(q,p,0.10,5.35,5.52,WOOD2,7);
+}
+cap(ring(0.45,8),[],7.62,TUFF,2);
+
+// Simple timber frame over the well
+for(const s of[-0.62,0.62]){
+  const post=c.clone().addScaledVector(side,s);
+  wallBox(
+    post.clone().addScaledVector(dir,-0.06),
+    post.clone().addScaledVector(dir,0.06),
+    0.12,FL+0.7,2.25,WOOD,7
+  );
+}
+wallBox(
+  c.clone().addScaledVector(side,-0.72),
+  c.clone().addScaledVector(side,0.72),
+  0.12,2.15,2.29,WOOD2,7
+);
+}
