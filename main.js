@@ -5,7 +5,6 @@ import {addScenery} from './scenery.js';
 import {ENTRANCES} from './entrances.js';
 import {streetFurniture} from './street-furniture.js';
 import {addDecals} from './decals.js';
-import {createCrowd} from './crowd.js';
 (async()=>{
 const info=document.getElementById('info');
 const T=THREE,$=i=>document.getElementById(i);
@@ -418,11 +417,7 @@ return{props,u,r,holes,uses,k:uses.length?uses[0]:4,q:box(r),area:Math.abs(T.Sha
 initCard();
 const ctx={footprints:()=>B,inside:(...a)=>inside(...a),entrances,data:{vetti:geo[2]},project:pr,T,tri,quad,column,cap,walls,at,nearSeg:(...a)=>nearSeg(...a),part:s=>{const p=curPart;if(s!==undefined)curPart=s;return p}};landmarks.forEach(l=>l.init(ctx));
 const t0=performance.now();build();console.info('[pompeii] initial build',Math.round(performance.now()-t0),'ms,',P.length/9,'triangles');
-try{console.info('[pompeii] decals',JSON.stringify(addDecals({T,scene:S,renderer:R,B,layout})))}catch(e){console.warn('[pompeii] decals skipped',e)}
-// people, dogs and mules: built a moment after the city appears (the walkable network takes a fraction of a second)
-let crowd=null;
-setTimeout(()=>{try{const doors=[];for(const d of B){if(d.lm||d.k===0||d.k===1||d.k===8||!d.uses.some(u=>u===5||u===6||u===7))continue;for(const dr of(d.open||(d.open=layout(d))).doors)doors.push({p:dr.p,o:dr.o})}
- const t1=performance.now();createCrowd({T,scene:S,streets:SD.map(rs=>rs.map(V)),buildings:BD.map(b=>V(b.rings[0])),doors,inside,focus:{x:me.x,z:me.z}}).then(c=>{crowd=c;console.info('[pompeii] crowd',JSON.stringify(c.stats),Math.round(performance.now()-t1),'ms')}).catch(e=>console.warn('[pompeii] crowd skipped',e))}catch(e){console.warn('[pompeii] crowd skipped',e)}},50);;
+try{console.info('[pompeii] decals',JSON.stringify(addDecals({T,scene:S,renderer:R,B,layout})))}catch(e){console.warn('[pompeii] decals skipped',e)};
 const mid=bounds.getCenter(new T.Vector2());
 function home(){const s=innerWidth<700?1.5:1;O.target.set(mid.x,0,mid.y);C.position.set(mid.x-150*s,620*s,mid.y+760*s);O.update()}
 home();// walking
@@ -517,24 +512,5 @@ const tp=new T.Vector2(me.x,me.z),up=B.some(d=>d.k===0&&d.bb.containsPoint(tp)&&
 C.position.set(me.x,EYE+me.h,me.z);C.rotation.set(me.pitch,me.yaw,0,'YXZ');shadows(me.x,me.z,90)}
 S.add(L.target);setMode(true);
 function size(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()}
-addEventListener('resize',size);size();
-
-//errorcheck
-S.traverse(obj => {
-  if (!obj.isMesh) return;
-  const g = obj.geometry;
-  const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-  const needsUV = mats.some(m => m && (m.map || m.bumpMap || m.normalMap));
-  const needsCol = mats.some(m => m && m.vertexColors);
-  if (!g?.attributes?.position || (needsUV && !g.attributes.uv) || (needsCol && !g.attributes.color)) {
-    console.warn('[bad mesh]', obj.name || obj.type, {
-      needsUV, hasUV: !!g?.attributes?.uv,
-      needsCol, hasCol: !!g?.attributes?.color,
-      isInstanced: !!obj.isInstancedMesh,
-      hasInstanceColor: !!obj.instanceColor,
-    });
-  }
-}); 
- 
-R.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);if(walking)walk(dt);else panMap(dt);if(crowd)crowd.update(dt,walking?me.x:O.target.x,walking?me.z:O.target.z);R.render(S,C)});
+addEventListener('resize',size);size();R.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);if(walking)walk(dt);else panMap(dt);R.render(S,C)});
 })();
