@@ -313,11 +313,14 @@ if(garden){
 // 2. Triclinium: U-shaped klinai around a central mensa with bronze & terracotta vessels
 {
   part('House of the Vettii: triclinium klinai & mensa');
-  const triCen=(M&&ax&&pp)
-    ?M.clone().addScaledVector(ax,8.4).addScaledVector(pp,-3.6)
-    :polyCen.clone().add(new T.Vector2(2.2,1.6));
-  const u=(ax&&ax.lengthSq()>1e-6)?ax.clone().normalize():new T.Vector2(1,0);
-  const v=new T.Vector2(-u.y,u.x);
+  const bathCen = bath
+    ? bath.reduce((s, p) => s.add(p), new T.Vector2()).multiplyScalar(1 / bath.length)
+    : polyCen;
+  const south = new T.Vector2(0, 1); // +y in projected coords = south in world -z
+
+  const triCen = (M && ax && pp)
+    ? M.clone().addScaledVector(ax, 8.4).addScaledVector(pp, -3.6).addScaledVector(south, 2.2)
+    : bathCen.clone().add(new T.Vector2(2.2, 3.8));
 
   const couchCol='#6d442b',cushionCol='#a84836',bolsterCol='#e5d6bc',tableCol='#8c5d37',bronzeCol='#9d824b',clayCol='#b86342';
 
