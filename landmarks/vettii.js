@@ -421,55 +421,70 @@ const side2=new T.Vector2(-axis2.y,axis2.x);
 bedsideTable(bed2.clone().addScaledVector(side2,1.05),axis2);
 storageChest(bed2.clone().addScaledVector(side2,-1.05),axis2);
 
-// Pompeian fresco on the north wall of the atrium (single textured mesh)
+// Pompeian fresco on the north wall of the atrium (zero main.js changes)
 part('House of the Vettii: atrium fresco');
 {
-  const fa=pj([14.484719,40.752167]);
-  const fb=pj([14.484680,40.752154]);
-  const bathCentre=bath.reduce((s,p)=>s.add(p),new T.Vector2()).multiplyScalar(1/bath.length);
-  const fu=fb.clone().sub(fa).normalize();
-  const fn=new T.Vector2(-fu.y,fu.x);
-  const fm=fa.clone().lerp(fb,.5);
-  if(fn.dot(bathCentre.clone().sub(fm))<0)fn.negate();
+  const fa = pj([14.484719, 40.752167]);
+  const fb = pj([14.484680, 40.752154]);
+  const bathCentre = bath.reduce((s, p) => s.add(p), new T.Vector2())
+    .multiplyScalar(1 / bath.length);
 
-  const frescoPoint=(s,y)=>{
-    const p=fm.clone().addScaledVector(fu,s).addScaledVector(fn,.236);
-    return [p.x,y,p.y];
+  const fu = fb.clone().sub(fa).normalize();
+  const fn = new T.Vector2(-fu.y, fu.x);
+  const fm = fa.clone().lerp(fb, 0.5);
+  if (fn.dot(bathCentre.clone().sub(fm)) < 0) fn.negate();
+
+  // Slight normal stepping (in meters) avoids z-fighting across layered stucco
+  const P = (s, y, d = 0.238) => {
+    const p = fm.clone().addScaledVector(fu, s).addScaledVector(fn, d);
+    return [p.x, y, p.y];
   };
+  const rect = (s0, s1, y0, y1, col, surf = 1, d = 0.238) =>
+    quad(P(s0, y0, d), P(s1, y0, d), P(s1, y1, d), P(s0, y1, d), col, surf);
 
-  const tex=createFrescoTexture({width:1024,height:1024});
-  const mat=new T.MeshStandardMaterial({
-    map:tex,
-    bumpMap:tex,
-    bumpScale:0.018,
-    roughness:0.9,
-    metalness:0.0,
-    polygonOffset:true,
-    polygonOffsetFactor:-1,
-  });
+  // Outer cinnabar frame + weathered plaster ground
+  rect(-1.25, 1.25, 1.05, 3.15, '#8b2d24', 1, 0.237);
+  rect(-1.16, 1.16, 1.14, 3.06, '#cfa052', 1, 0.239);
 
-  const width=2.5,height=2.1,centerY=(1.05+3.15)*0.5;
-  const mesh=new T.Mesh(new T.PlaneGeometry(width,height,1,1),mat);
-  const c=frescoPoint(0,centerY);
-  mesh.position.set(c[0],c[1],c[2]);
-  mesh.quaternion.setFromRotationMatrix(
-    new T.Matrix4().makeBasis(
-      new T.Vector3(fu.x,0,fu.y).normalize(),
-      new T.Vector3(0,1,0),
-      new T.Vector3(fn.x,0,fn.y).normalize()
-    )
-  );
-  mesh.name='House of the Vettii: atrium fresco';
-
-  // Attach to the scene graph via ctx if available; otherwise add to the parent of the last built piece
-  const scene=ctx.scene||(d.vt&&d.vt.scene)||null;
-  if(scene)scene.add(mesh);
-  else if(d.cols&&d.cols[0]&&d.cols[0].parent)d.cols[0].parent.add(mesh);
-  else {
-    // Fallback: quad-based placement if core doesn't expose a scene reference
-    const P=(s,y)=>frescoPoint(s,y);
-    quad(P(-1.25,1.05),P(1.25,1.05),P(1.25,3.15),P(-1.25,3.15),'#8e3027',7);
+  // Upper & lower frieze bands + rhythmic diamonds
+  rect(-1.15, 1.15, 2.94, 3.04, '#e2bf77', 0, 0.241);
+  rect(-1.15, 1.15, 1.18, 1.28, '#e2bf77', 0, 0.241);
+  for (let i = -9; i <= 9; i++) {
+    const sx = i * 0.115;
+    quad(P(sx - 0.03, 2.99, 0.243), P(sx, 3.025, 0.243), P(sx + 0.03, 2.99, 0.243), P(sx, 2.955, 0.243), '#8b2d24', 7);
   }
+
+  // Side panels + candelabra shafts/disks
+  for (const s of [-0.98, 0.98]) {
+    rect(s - 0.11, s + 0.11, 1.32, 2.88, '#a94531', 1, 0.241);
+    rect(s - 0.012, s + 0.012, 1.45, 2.72, '#ecd088', 7, 0.244);
+    for (const y of [1.58, 1.92, 2.26, 2.58]) {
+      rect(s - 0.055, s + 0.055, y - 0.02, y + 0.02, '#e2c179', 2, 0.246);
+    }
+  }
+
+  // Central pinax & recessed niche
+  rect(-0.77, 0.77, 1.32, 2.87, '#9a3126', 1, 0.241);
+  rect(-0.48, 0.48, 1.48, 2.72, '#c59b54', 2, 0.243);
+  rect(-0.39, 0.39, 1.57, 2.63, '#6f221b', 1, 0.245);
+
+  // Fluted-feel columns + bases/capitals + architrave
+  for (const cx of [-0.33, 0.33]) {
+    rect(cx - 0.045, cx + 0.045, 1.62, 2.52, '#d5b067', 2, 0.247);
+    rect(cx - 0.065, cx + 0.065, 1.57, 1.62, '#b88d43', 2, 0.249);
+    rect(cx - 0.07, cx + 0.07, 2.52, 2.58, '#e6c782', 2, 0.249);
+  }
+  rect(-0.46, 0.46, 2.58, 2.65, '#d2aa5e', 2, 0.249);
+
+  // Pediment + inner tympanum
+  tri(P(-0.49, 2.65, 0.250), P(0.49, 2.65, 0.250), P(0, 2.84, 0.250), '#d8b367', 2);
+  tri(P(-0.36, 2.67, 0.252), P(0.36, 2.67, 0.252), P(0, 2.79, 0.252), '#7e2920', 7);
+
+  // Stylized mythological figure (cloak, torso, head, thyrsus)
+  rect(-0.14, 0.14, 1.63, 2.18, '#e5cfa0', 0, 0.248);
+  rect(-0.09, 0.09, 2.16, 2.34, '#d9a476', 0, 0.250);
+  rect(-0.06, 0.06, 2.35, 2.50, '#dfb086', 0, 0.252);
+  rect(0.14, 0.156, 1.63, 2.46, '#e7c677', 7, 0.251);
 }
 
 part('House of the Vettii: roof');
