@@ -176,5 +176,92 @@ part('House of the Vettii: atrium fresco');
   rect(0.14, 0.156, 1.63, 2.46, '#e7c677', 0.014);
 }
 
+// Bedroom frescoes
+part('House of the Vettii: bedroom frescoes');
+
+function bedroomFresco(a,b,roomCentre,palette) {
+  const A=pj(a), B=pj(b), C=pj(roomCentre);
+
+  const u=B.clone().sub(A).normalize();
+  const mid=A.clone().add(B).multiplyScalar(.5);
+
+  // Normal pointing into the bedroom
+  const n=new T.Vector2(-u.y,u.x);
+  if(n.dot(C.clone().sub(mid))<0) n.negate();
+
+  // Keep the painting just in front of the wall
+  const P=(s,y)=>new T.Vector3(
+    mid.x+u.x*s+n.x*.236,
+    y,
+    mid.y+u.y*s+n.y*.236
+  );
+
+  const rect=(s0,y0,s1,y1,col)=>{
+    quad(P(s0,y0),P(s1,y0),P(s1,y1),P(s0,y1),col,7);
+  };
+
+  const {red,black,ochre,cream}=palette;
+  const bottom=1.35, top=2.95;
+
+  // Outer frame and decorative borders
+  rect(-.91,bottom,.91,top,ochre);
+  rect(-.84,bottom+.07,.84,top-.07,black);
+  rect(-.78,bottom+.13,.78,top-.13,red);
+
+  // Central painted panel
+  rect(-.49,1.62,.49,2.72,ochre);
+  rect(-.43,1.68,.43,2.66,black);
+  rect(-.37,1.74,.37,2.60,red);
+
+  // Small central scene: stylised figure and decorative motifs
+  rect(-.25,1.87,.25,2.43,ochre);
+  rect(-.20,1.92,.20,2.38,cream);
+
+  // Figure
+  rect(-.055,2.23,.055,2.32,red); // head
+  rect(-.09,2.02,.09,2.22,black); // body
+  tri(P(-.09,2.02),P(.09,2.02),P(0,1.88),red,7);
+
+  // Side panels
+  for(const s of [-.66,.66]) {
+    rect(s-.075,1.72,s+.075,2.55,ochre);
+    rect(s-.035,1.79,s+.035,2.48,cream);
+
+    // Small ornamental squares
+    rect(s-.10,2.65,s+.10,2.72,ochre);
+    rect(s-.10,1.48,s+.10,1.55,ochre);
+  }
+
+  // Upper and lower borders
+  rect(-.78,2.79,.78,2.85,ochre);
+  rect(-.78,1.43,.78,1.49,ochre);
+}
+
+// Northwest bedroom 1
+bedroomFresco(
+  [14.484346,40.752156],
+  [14.484377,40.752108],
+  [14.484360,40.752180],
+  {
+    red:0x9d3026,
+    black:0x342321,
+    ochre:0xc18a43,
+    cream:0xe5c99a
+  }
+);
+
+// Northwest bedroom 2
+bedroomFresco(
+  [14.484428,40.752124],
+  [14.484394,40.752173],
+  [14.484435,40.752175],
+  {
+    red:0x8b2925,
+    black:0x242326,
+    ochre:0xb88745,
+    cream:0xd9c49b
+  }
+); 
+
 part('House of the Vettii: roof');
 cap(d.r,garden?[garden]:[],WH,'#b96443',3)}
