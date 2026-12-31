@@ -73,5 +73,105 @@ if(M){const obox=(cx,cz,ux,uz,hw,hd,h0,h1,col,surf)=>{const vx=-uz,vz=ux,P=(sa,s
   tri(P(1,-1,1.55),P(1,1,1.55),P(1,0,1.78),'#3a2818',7);tri(P(-1,-1,1.55),P(-1,1,1.55),P(-1,0,1.78),'#3a2818',7);
   obox(c.x-vx*.46*(-1),c.y-vz*.46*(-1),ux,uz,.1,.02,1.1,1.4,'#9c8452',7);
   const q4=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([sa,sb])=>new T.Vector2(c.x+ux*.85*sa+vx*.6*sb,c.y+uz*.85*sa+vz*.6*sb));q4.forEach((p,i)=>pieces.push([p,q4[(i+1)%4]]))}}
+
+// Roman bedroom furnishings: two northwest cubicula
+part('House of the Vettii: Roman bedroom furniture');
+
+const wood='#69432b', woodLight='#89603c',
+      mattress='#c9b49a', blanket='#a64d3b',
+      pillow='#e4d5bd', bronze='#a58a52';
+
+// An oriented rectangular piece of furniture
+const furnitureBox=(c,u,L,W,h0,h1,col,surf=7)=>{
+  u=u.clone().normalize();
+  const v=new T.Vector2(-u.y,u.x);
+  const P=(a,b,h)=>[
+    c.x+u.x*a*L/2+v.x*b*W/2,
+    h,
+    c.y+u.y*a*L/2+v.y*b*W/2
+  ];
+  const A=P(-1,-1,h0),B=P(1,-1,h0),
+        C=P(1,1,h0),D=P(-1,1,h0);
+  const E=P(-1,-1,h1),F=P(1,-1,h1),
+        G=P(1,1,h1),H=P(-1,1,h1);
+  quad(A,B,F,E,col,surf);
+  quad(B,C,G,F,col,surf);
+  quad(C,D,H,G,col,surf);
+  quad(D,A,E,H,col,surf);
+  quad(E,F,G,H,col,surf);
+};
+
+// A Roman lectus with wooden frame, legs, mattress,
+// folded blanket and two pillows.
+const romanBed=(c,u)=>{
+  const v=new T.Vector2(-u.y,u.x);
+  
+  // Four wooden legs
+  for(const a of[-1,1])for(const b of[-1,1]){
+    const p=c.clone()
+      .addScaledVector(u,a*.73)
+      .addScaledVector(v,b*.34);
+    furnitureBox(p,u,.13,.13,.32,.57,wood);
+  }
+
+  // Bed frame and mattress
+  furnitureBox(c,u,1.65,.85,.49,.66,wood);
+  furnitureBox(c,u,1.55,.76,.65,.79,mattress);
+
+  // Bedding at the foot of the bed
+  const foot=c.clone().addScaledVector(u,.43);
+  furnitureBox(foot,u,.67,.75,.79,.83,blanket);
+
+  // Pillows at the head
+  const head=c.clone().addScaledVector(u,-.56);
+  furnitureBox(head,u,.34,.66,.79,.88,pillow);
+  
+  // Wooden headboard
+  const hc=c.clone().addScaledVector(u,-.79);
+  furnitureBox(hc,u,.10,.88,.56,.98,woodLight);
+};
+
+// Small wooden bedside table
+const bedsideTable=(c,u)=>{
+  furnitureBox(c,u,.65,.55,.34,.79,wood);
+  furnitureBox(c,u,.72,.62,.76,.84,woodLight);
+  // Small bronze oil lamp
+  const lamp=c.clone().addScaledVector(u,.08);
+  furnitureBox(lamp,u,.15,.15,.84,.91,bronze);
+};
+
+// Wooden storage chest
+const storageChest=(c,u)=>{
+  furnitureBox(c,u,.85,.52,.32,.75,wood);
+  furnitureBox(c,u,.88,.55,.75,.86,woodLight);
+  // Bronze decorative bands
+  for(const s of[-1,1]){
+    const p=c.clone().addScaledVector(u,s*.23);
+    furnitureBox(p,u,.045,.56,.34,.77,bronze);
+  }
+};
+
+// Bedroom 1: western northwest room
+const bed1= pj([14.484360,40.752180]);
+const axis1=pj([14.484377,40.752108])
+  .sub(pj([14.484346,40.752156])).normalize();
+
+romanBed(bed1,axis1);
+
+const side1=new T.Vector2(-axis1.y,axis1.x);
+bedsideTable(bed1.clone().addScaledVector(side1,1.05),axis1);
+storageChest(bed1.clone().addScaledVector(side1,-1.05),axis1);
+
+// Bedroom 2: eastern northwest room
+const bed2=pj([14.484435,40.752175]);
+const axis2=pj([14.484394,40.752173])
+  .sub(pj([14.484428,40.752124])).normalize();
+
+romanBed(bed2,axis2);
+
+const side2=new T.Vector2(-axis2.y,axis2.x);
+bedsideTable(bed2.clone().addScaledVector(side2,1.05),axis2);
+storageChest(bed2.clone().addScaledVector(side2,-1.05),axis2);
+
 part('House of the Vettii: roof');
 cap(d.r,garden?[garden]:[],WH,'#b96443',3)}
