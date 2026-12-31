@@ -173,5 +173,81 @@ const side2=new T.Vector2(-axis2.y,axis2.x);
 bedsideTable(bed2.clone().addScaledVector(side2,1.05),axis2);
 storageChest(bed2.clone().addScaledVector(side2,-1.05),axis2);
 
+
+ // Pompeian fresco on the north wall of the atrium
+part('House of the Vettii: atrium fresco');
+
+const fa=pj([14.484719,40.752167]);
+const fb=pj([14.484680,40.752154]);
+const bathCentre=bath.reduce((s,p)=>s.add(p),new T.Vector2())
+  .multiplyScalar(1/bath.length);
+
+const fu=fb.clone().sub(fa).normalize();
+const fn=new T.Vector2(-fu.y,fu.x);
+const fm=fa.clone().lerp(fb,.5);
+
+// Make the fresco face towards the bath
+if(fn.dot(bathCentre.clone().sub(fm))<0)fn.negate();
+
+// Position just in front of the interior wall face
+const frescoPoint=(s,y)=>{
+  const p=fm.clone()
+    .addScaledVector(fu,s)
+    .addScaledVector(fn,.236);
+  return [p.x,y,p.y];
+};
+
+// Rectangular painted sections
+const frescoRect=(s0,s1,y0,y1,col)=>{
+  quad(
+    frescoPoint(s0,y0),
+    frescoPoint(s1,y0),
+    frescoPoint(s1,y1),
+    frescoPoint(s0,y1),
+    col,7
+  );
+};
+
+// Outer decorative border
+frescoRect(-1.25,1.25,1.05,3.15,'#8e3027');
+
+// Ochre background
+frescoRect(-1.16,1.16,1.14,3.06,'#d5a34e');
+
+// Red central painting
+frescoRect(-.77,.77,1.32,2.87,'#9d342b');
+
+// Decorative side panels
+frescoRect(-1.08,-.88,1.2,2.98,'#ad4934');
+frescoRect(.88,1.08,1.2,2.98,'#ad4934');
+
+// Upper and lower decorative bands
+frescoRect(-1.15,1.15,2.94,3.04,'#e3c17a');
+frescoRect(-1.15,1.15,1.18,1.28,'#e3c17a');
+
+// Central mythological-style decorative motif
+// Gold architectural framing
+frescoRect(-.48,.48,1.48,2.72,'#c59b54');
+frescoRect(-.39,.39,1.57,2.63,'#82332b');
+
+// Central figure: stylised silhouette
+frescoRect(-.13,.13,1.82,2.34,'#d7b77c');
+
+// Head
+frescoRect(-.105,.105,2.36,2.53,'#d7b77c');
+
+// Decorative triangular pediment
+{
+ const P=s=>frescoPoint(s,2.65);
+ tri(P(-.48),P(.48),frescoPoint(0,2.82),'#c59b54',7);
+}
+
+// Small decorative motifs on either side
+for(const s of[-.98,.98]){
+  frescoRect(s-.045,s+.045,1.75,2.45,'#e8c878');
+  frescoRect(s-.09,s+.09,2.48,2.57,'#e8c878');
+}
+ 
+
 part('House of the Vettii: roof');
 cap(d.r,garden?[garden]:[],WH,'#b96443',3)}
