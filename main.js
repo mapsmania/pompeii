@@ -228,12 +228,17 @@ return r.map((a,i)=>{
  return gaps;
 });
 }
-function wallsWithDoors(d,r,y0,y1,colour,surf,ringIndex,skipEdge){
-const doors=ringIndex===0?(d.open||(d.open=layout(d))).doors:[];
+function wallsWithDoors(d,r,y0,y1,colour,surf,ringIndex,skipEdge,capTop){
+// Walls have thickness: the outer face stays on the footprint line (windows, notices and pavements rely on that) and the wall grows inward.
+const doors=ringIndex===0?(d.open||(d.open=layout(d))).doors:[],n=r.length,TH=.45;
+const solid=p=>inside(p,d.r)&&!d.holes.some(h=>inside(p,h));
+const nm=r.map((a,i)=>{const b=r[(i+1)%n],e=b.clone().sub(a).normalize(),c=new T.Vector2(-e.y,e.x);return solid(a.clone().lerp(b,.5).addScaledVector(c,.25))?c:c.multiplyScalar(-1)});
+const inner=i=>{const n0=nm[(i+n-1)%n],n1=nm[i],k=Math.min(2.2,1/(1+n0.dot(n1)));return r[i].clone().addScaledVector(n0.clone().add(n1),TH*k)};
 r.forEach((a,i)=>{
- const b=r[(i+1)%r.length];
+ const b=r[(i+1)%n];
  if(skipEdge){const mid=a.clone().add(b).multiplyScalar(.5);if(skipEdge(a)||skipEdge(b)||skipEdge(mid))return;}
- const e=b.clone().sub(a),len=e.length(),cuts=[];
+ const e=b.clone().sub(a),len=e.length(),cuts=[],A=inner(i),Bi=inner((i+1)%n),ie=Bi.clone().sub(A);
+ const P=t=>a.clone().addScaledVector(e,t),Q=t=>t<=0?A:t>=1?Bi:P(t).addScaledVector(nm[i],TH); // square to the wall, except at the mitred corners
  doors.forEach((door,j)=>{
   const t=door.p.clone().sub(a).dot(e)/(len*len);
   if(t<0||t>1)return;
@@ -249,12 +254,17 @@ r.forEach((a,i)=>{
  let t=0;
  const face=(lo,hi,low,high)=>{
   if(hi-lo<1e-5||high<=low)return;
-  const p=a.clone().addScaledVector(e,lo),q=a.clone().addScaledVector(e,hi);
-  quad(at(p,low),at(q,low),at(q,high),at(p,high),colour,surf);
+  quad(at(P(lo),low),at(P(hi),low),at(P(hi),high),at(P(lo),high),colour,surf);   // outside
+  if(capTop){const lowIn=low===y0?0:low;quad(at(Q(lo),lowIn),at(Q(hi),lowIn),at(Q(hi),high),at(Q(lo),high),colour,surf)}   // inside: one face for the whole height, drawn on the upper pass
+  if(capTop&&high===y1)quad(at(P(lo),y1),at(P(hi),y1),at(Q(hi),y1),at(Q(lo),y1),colour,surf); // top of the wall
  };
  for(const cut of cuts){
   if(cut.lo>t)face(t,cut.lo,y0,y1);
   if(y1>cut.top+.05)face(cut.lo,cut.hi,Math.max(y0,cut.top),y1);
+  // the thickness of the wall is visible in the doorway: both jambs, and the underside of the lintel
+  const jt=Math.min(y1,cut.top);
+  if(jt>y0)for(const s of[cut.lo,cut.hi])quad(at(P(s),y0),at(Q(s),y0),at(Q(s),jt),at(P(s),jt),colour,surf);
+  if(cut.top>y0&&cut.top<y1)quad(at(P(cut.lo),cut.top),at(P(cut.hi),cut.top),at(Q(cut.hi),cut.top),at(Q(cut.lo),cut.top),colour,surf);
   t=Math.max(t,cut.hi);
  }
  if(t<1)face(t,1,y0,y1);
@@ -365,7 +375,7 @@ else if(k==0){
    curPart=label+': walls lower band (ring '+ri+')';
    wallsWithDoors(d,ring,0,Math.min(1,h),band,2,ri);
    curPart=label+': walls upper (ring '+ri+')';
-   wallsWithDoors(d,ring,Math.min(1,h),h,wall,wallSurf,ri)
+   wallsWithDoors(d,ring,Math.min(1,h),h,wall,wallSurf,ri,undefined,true)
   }
  }
  const fit=q.A&&d.area/q.A>.82&&!holes.length&&q.b>3;
