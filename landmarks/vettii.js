@@ -190,11 +190,11 @@ function bedroomFresco(a,b,roomCentre,palette) {
   if(n.dot(C.clone().sub(mid))<0) n.negate();
 
   // Keep the painting just in front of the wall
-  const P=(s,y)=>new T.Vector3(
-    mid.x+u.x*s+n.x*.236,
-    y,
-    mid.y+u.y*s+n.y*.236
-  );
+  const P=(s,y)=>[
+  mid.x+u.x*s+n.x*.236,
+  y,
+  mid.y+u.y*s+n.y*.236
+  ];
 
   const rect=(s0,y0,s1,y1,col)=>{
     quad(P(s0,y0),P(s1,y0),P(s1,y1),P(s0,y1),col,7);
