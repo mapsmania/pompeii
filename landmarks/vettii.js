@@ -40,7 +40,7 @@ if(vest.length>=2)addGap(vest[0][0],vest[1][0],'door');
 const gate=(p0,p1,u)=>{part('House of the Vettii: south entrance, taberna gate');
  const mid=p0.clone().lerp(p1,.5),cen=d.r.reduce((s,p)=>s.add(p),new T.Vector2()).multiplyScalar(1/d.r.length);let n=new T.Vector2(-u.y,u.x);if(n.dot(cen.clone().sub(mid))<0)n.multiplyScalar(-1);
  wallBox(p0,p1,.5,3.9,WH,'#b0623f',2);wallBox(p0,p1,.7,.31,.37,'#d0c6b0',2);
- wallBox(p0,p0.clone().addScaledVector(u,.55),.7,.3,3.9,'#b0623f',2);wallBox(p1.clone().addScaledVector(u,-.55),p1,.7,.3,3.9,'#b0623f',2);
+ wallBox(p0,p0.clone().addScaledVector(u,.55),.7,.3,3.9,'#b0623f',2);wallBox(p1,p1.clone().addScaledVector(u,-.55),p1,.7,.3,3.9,'#b0623f',2);
  const L=p0.distanceTo(p1)/2-.05,c=Math.cos(75*Math.PI/180),s=Math.sin(75*Math.PI/180);
  for(const [h,dir] of[[p0,u.clone().multiplyScalar(c).addScaledVector(n,s)],[p1,u.clone().multiplyScalar(-c).addScaledVector(n,s)]]){const e=h.clone().addScaledVector(dir,L);
   wallBox(h,e,.14,.37,3.6,'#5a3a22',7);for(const y of[.9,2.6])wallBox(h,e,.17,y,y+.14,'#26262a',7);pieces.push([h,e])}};
@@ -276,25 +276,21 @@ if(garden){
     const seg=b.clone().sub(a),len=seg.length();
     if(len<.2)return;
     const u=seg.clone().normalize(),mid=a.clone().lerp(b,.5);
-    // Low garden kerb just inside the colonnade
     propBox(mid,u,len*.96,.24,.32,.52,kerbCol,8);
 
-    // Terracotta planters & amphorae tucked near the bays
     for(const t of[.22,.78]){
       const p=a.clone().lerp(b,t);
       vessel(p,.52,.58,.16,.25,.14,terra,7);
-      vessel(p,.52,.36,.22,.26,.24,terraDark,6); // low planter rim
+      vessel(p,.52,.36,.22,.26,.24,terraDark,6);
     }
   });
 
-  // Marble herma (square shaft + sculpted head) + hanging oscillum ring on garden axis
   const gAxis=(ax&&ax.lengthSq()>1e-6)?ax.clone().normalize():new T.Vector2(1,0);
   const gSide=new T.Vector2(-gAxis.y,gAxis.x);
   const hermaPos=gCen.clone().addScaledVector(gAxis,1.6);
   propBox(hermaPos,gSide,.36,.36,.32,1.62,marbleCol,8);
   vessel(hermaPos,1.62,.34,.15,.18,.14,marbleCol,8);
 
-  // Oscillum (framed circular/octagonal medallion suspended between two posts)
   const oscPos=gCen.clone().addScaledVector(gAxis,-1.6);
   for(const s of[-.55,.55]){
     const post=oscPos.clone().addScaledVector(gSide,s);
@@ -316,35 +312,36 @@ if(garden){
   const bathCen = bath
     ? bath.reduce((s, p) => s.add(p), new T.Vector2()).multiplyScalar(1 / bath.length)
     : polyCen;
-  const south = new T.Vector2(0, 1); // +y in projected coords = south in world -z
+  const south = new T.Vector2(0, 1);
 
   const triCen = (M && ax && pp)
     ? M.clone().addScaledVector(ax, 8.4).addScaledVector(pp, -3.6).addScaledVector(south, 2.2)
     : bathCen.clone().add(new T.Vector2(2.2, 3.8));
 
+  const u = (ax && ax.lengthSq() > 1e-6) ? ax.clone().normalize() : new T.Vector2(1, 0);
+  const v = new T.Vector2(-u.y, u.x);
+
   const couchCol='#6d442b',cushionCol='#a84836',bolsterCol='#e5d6bc',tableCol='#8c5d37',bronzeCol='#9d824b',clayCol='#b86342';
 
-  // Central mensa (serving table)
   propBox(triCen,u,1.25,.95,.32,.86,tableCol,7);
   propBox(triCen,u,1.34,1.04,.86,.93,couchCol,7);
 
-  // Vessels on the mensa
   vessel(triCen.clone().addScaledVector(u,-.28).addScaledVector(v,-.16),.93,.30,.08,.13,.07,bronzeCol,7);
   vessel(triCen.clone().addScaledVector(u,.24).addScaledVector(v,.18),.93,.34,.10,.16,.09,clayCol,7);
   vessel(triCen.clone().addScaledVector(u,.05).addScaledVector(v,-.24),.93,.16,.11,.14,.13,bronzeCol,7);
 
-  // U-shaped klinai (back couch + two side couches)
   const kline=(c,dir,len=2.1)=>{
     const d=dir.clone().normalize(),n=new T.Vector2(-d.y,d.x);
     propBox(c,d,len,.72,.32,.66,couchCol,7);
     propBox(c,d,len-.12,.62,.66,.78,cushionCol,7);
-    propBox(c.clone().addScaledVector(n,.28),d,len-.16,.18,.78,.94,couchCol,7); // backrest/fulcrum rail
+    propBox(c.clone().addScaledVector(n,.28),d,len-.16,.18,.78,.94,couchCol,7);
     for(const s of[-.34,.34])propBox(c.clone().addScaledVector(d,s*len),d,.36,.44,.78,.88,bolsterCol,7);
   };
-  kline(triCen.clone().addScaledVector(u,-1.18),u,2.35);               // lectum medius (back)
-  kline(triCen.clone().addScaledVector(v,-1.28),v,1.85);               // lectum summus (left)
-  kline(triCen.clone().addScaledVector(v, 1.28),v.clone().negate(),1.85); // lectum imus (right)
-} 
+  kline(triCen.clone().addScaledVector(u,-1.18),u,2.35);
+  kline(triCen.clone().addScaledVector(v,-1.28),v,1.85);
+  kline(triCen.clone().addScaledVector(v, 1.28),v.clone().negate(),1.85);
+}
 
 part('House of the Vettii: roof');
-cap(d.r,garden?[garden]:[],WH,'#b96443',3)}
+cap(d.r,garden?[garden]:[],WH,'#b96443',3);
+}
