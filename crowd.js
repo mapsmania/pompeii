@@ -135,7 +135,8 @@ function kit(T){
 
 function species(T){
  const {mk,box,prism,ball,cylinder,geo}=kit(T);
- const SKIN='#c99570';
+ const SKIN='#ffffff';
+ const HAIR='#ffffff';
  const LEG='#a97958';
  const defs={};
 
@@ -145,7 +146,7 @@ function species(T){
  // -----------------------------------------------------
 
  {
-  const t=mk(),s=mk();
+  const t=mk(),s=mk(),h=mk();
 
   // Tunic with a flared hem.
   prism(t,16,.265,.205,.76,0,.78,0,'#ffffff');
@@ -169,8 +170,8 @@ function species(T){
   ball(s,.035,.055,.035,.15,1.68,0,SKIN,8,6);
 
   // Hair cap and back of head.
-  ball(s,.15,.105,.14,0,1.78,-.015,'#493426',14,8);
-  ball(s,.145,.10,.14,0,1.71,-.105,'#493426',12,8);
+  ball(h,.15,.105,.14,0,1.78,-.015,HAIR,14,8);
+  ball(h,.145,.10,.14,0,1.71,-.105,HAIR,12,8);
 
   // Arms and hands.
   cylinder(s,.065,.052,.40,-.30,1.0,0,SKIN,10);
@@ -193,8 +194,9 @@ function species(T){
    scale:[.94,1.06],
    speed:1.25,
    parts:[
-    {geo:geo(t),tint:true},
-    {geo:geo(s)}
+    {geo:geo(t),tint:true,color:'tint'},
+    {geo:geo(s),tint:true,color:'skin'},
+    {geo:geo(h),tint:true,color:'hair'}
    ],
    leg:{
     upperGeo:geo(upper),
@@ -205,8 +207,14 @@ function species(T){
    },
    bob:.025,
    tints:[
-    '#c9a46a','#b8472f','#e8e0cc','#7d6a4f',
-    '#a35b3a','#d8c58a','#6b7a8a','#9a8f7e'
+    '#b9a078','#a65b49','#d2c4a5','#75604c','#8b9a9a',
+    '#71816b','#c19a68','#9a8170','#b7aa91','#8e5546'
+   ],
+   skins:[
+    '#e0b995','#c99570','#b98260','#a96f50','#925f46','#794d3c','#d0a17d'
+   ],
+   hairs:[
+    '#211c19','#38271f','#59402e','#75452e','#493126'
    ]
   };
  }
@@ -217,7 +225,7 @@ function species(T){
  // -----------------------------------------------------
 
  {
-  const t=mk(),s=mk();
+  const t=mk(),s=mk(),h=mk();
 
   // Long dress with flared hem.
   prism(t,20,.40,.19,1.04,0,.31,0,'#ffffff');
@@ -243,9 +251,9 @@ function species(T){
   ball(s,.03,.05,.03,.13,1.55,0,SKIN,8,6);
 
   // Hair, including gathered hair at the back.
-  ball(s,.14,.12,.14,0,1.65,-.025,'#493126',14,8);
-  ball(s,.135,.10,.12,0,1.57,-.105,'#493126',12,8);
-  ball(s,.075,.075,.08,0,1.69,-.10,'#493126',10,6);
+  ball(h,.14,.12,.14,0,1.65,-.025,HAIR,14,8);
+  ball(h,.135,.10,.12,0,1.57,-.105,HAIR,12,8);
+  ball(h,.075,.075,.08,0,1.69,-.10,HAIR,10,6);
 
   // Arms and hands.
   cylinder(s,.052,.045,.39,-.25,.91,0,SKIN,10);
@@ -262,8 +270,9 @@ function species(T){
    scale:[.92,1.04],
    speed:1.08,
    parts:[
-    {geo:geo(t),tint:true},
-    {geo:geo(s)}
+    {geo:geo(t),tint:true,color:'tint'},
+    {geo:geo(s),tint:true,color:'skin'},
+    {geo:geo(h),tint:true,color:'hair'}
    ],
    leg:{
     geo:geo(l),
@@ -272,8 +281,14 @@ function species(T){
    },
    bob:.018,
    tints:[
-    '#d8c8a8','#a8473a','#c9a46a','#8a6a9a',
-    '#e8e0cc','#5f7f6a','#b98a5a'
+    '#cbbd9d','#a65b49','#b99b70','#88728d','#ded2b8',
+    '#71816b','#a77c59','#9a6656','#89999a','#b4a184'
+   ],
+   skins:[
+    '#e0b995','#c99570','#b98260','#a96f50','#925f46','#794d3c','#d0a17d'
+   ],
+   hairs:[
+    '#211c19','#38271f','#59402e','#75452e','#493126'
    ]
   };
  }
@@ -307,8 +322,8 @@ function species(T){
 
   // Four animated legs.
   const l=mk();
-  cylinder(l,.055,.065,.39,0,-.39,0,'#9a8a78',10);
-  ball(l,.065,.05,.09,0,-.39,.025,'#9a8a78',8,6);
+  cylinder(l,.045,.055,.30,0,-.30,0,'#9a8a78',10);
+  ball(l,.06,.045,.085,0,-.30,.025,'#9a8a78',8,6);
 
   defs.dog={
    scale:[.85,1.15],
@@ -317,11 +332,11 @@ function species(T){
    leg:{
     geo:geo(l),
     at:[
- [-.13,.43,.23,0],
- [.13,.43,.23,Math.PI],
- [-.13,.43,-.23,Math.PI],
- [.13,.43,-.23,0]
-],
+     [-.13,.34,.23,0],
+     [.13,.34,.23,Math.PI],
+     [-.13,.34,-.23,Math.PI],
+     [.13,.34,-.23,0]
+    ],
     amp:.7
    },
    bob:.02,
@@ -795,16 +810,19 @@ export async function createCrowd({
     sc:df.scale[0]+rnd()*(df.scale[1]-df.scale[0]),
     ph:rnd()*6.28,
     mv:0,
-    tint:df.tints[Math.floor(rnd()*df.tints.length)]
+    tint:df.tints[Math.floor(rnd()*df.tints.length)],
+    skin:df.skins?df.skins[Math.floor(rnd()*df.skins.length)]:null,
+    hair:df.hairs?df.hairs[Math.floor(rnd()*df.hairs.length)]:null
    };
 
    sp.agents.push(a);
    agents.push(a);
 
-   tc.set(a.tint).offsetHSL(0,0,(rnd()-.5)*.08);
-
    for(const p of parts){
-    if(p.tint)p.m.setColorAt(i,tc);
+    if(!p.tint)continue;
+    const colour=a[p.color]||a.tint;
+    tc.set(colour).offsetHSL(0,0,(rnd()-.5)*.035);
+    p.m.setColorAt(i,tc);
    }
   }
 
