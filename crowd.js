@@ -773,7 +773,7 @@ export async function createCrowd({
    }
 
    scene.add(m);
-   return{m,tint:p.tint};
+   return{m,tint:p.tint,color:p.color};
   });
 
   const nl=df.leg.at.length;
@@ -819,11 +819,18 @@ export async function createCrowd({
    agents.push(a);
 
    for(const p of parts){
-    if(!p.tint)continue;
-    const colour=a[p.color]||a.tint;
-    tc.set(colour).offsetHSL(0,0,(rnd()-.5)*.035);
-    p.m.setColorAt(i,tc);
-   }
+ if(!p.tint)continue;
+
+ let colour=a.tint;
+
+ if(p.color==='skin') colour=a.skin;
+ if(p.color==='hair') colour=a.hair;
+
+ tc.set(colour);
+ tc.offsetHSL(0,0,(rnd()-.5)*.035);
+
+ p.m.setColorAt(i,tc);
+}
   }
 
   parts.forEach(p=>{
