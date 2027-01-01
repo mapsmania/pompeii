@@ -75,11 +75,12 @@ export async function createCrowd({T,scene,streets,buildings,doors=[],inside,foc
   let pool=cand;if(wantShop){const s=cand.filter(i=>shopAt.has(i));if(s.length)pool=s}
   if(!pool.length)return null;const to=pool[Math.floor(rnd()*pool.length)],path=[];for(let v=to;v>=0&&path.length<400;v=par[v])path.push(v);return path.reverse()};
  // meshes
- const mat=new T.MeshLambertMaterial({vertexColors:true}),tc=new T.Color(),dummy=new T.Object3D(),agents=[],meshes=[],legMeshes=[];
+ // three.js r128 cannot share one material between instanced meshes with and without per-instance colour (it asks the plain ones for an instanceColor they don't have), so each kind gets its own
+ const matTint=new T.MeshLambertMaterial({vertexColors:true}),matPlain=new T.MeshLambertMaterial({vertexColors:true}),tc=new T.Color(),dummy=new T.Object3D(),agents=[],meshes=[],legMeshes=[];
  const plan0={man:opts.men,woman:opts.women,dog:opts.dogs,mule:opts.mules};
  for(const [name,count] of Object.entries(plan0)){const df=defs[name];
-  const parts=df.parts.map(p=>{const m=new T.InstancedMesh(p.geo,mat,count);m.frustumCulled=false;if(p.tint)m.instanceColor=new T.InstancedBufferAttribute(new Float32Array(count*3),3);scene.add(m);return{m,tint:p.tint}});
-  const nl=df.leg.at.length,lm=new T.InstancedMesh(df.leg.geo,mat,count*nl);lm.frustumCulled=false;scene.add(lm);
+  const parts=df.parts.map(p=>{const m=new T.InstancedMesh(p.geo,p.tint?matTint:matPlain,count);m.frustumCulled=false;if(p.tint)m.instanceColor=new T.InstancedBufferAttribute(new Float32Array(count*3),3);scene.add(m);return{m,tint:p.tint}});
+  const nl=df.leg.at.length,lm=new T.InstancedMesh(df.leg.geo,matPlain,count*nl);lm.frustumCulled=false;scene.add(lm);
   const sp={name,df,parts,lm,nl,agents:[]};
   for(let i=0;i<count;i++){const a={sp,i,x:0,z:0,yaw:rnd()*6.28,path:null,pi:0,state:'idle',t:rnd()*3,face:null,lane:0,sc:df.scale[0]+rnd()*(df.scale[1]-df.scale[0]),ph:rnd()*6.28,mv:0,tint:df.tints[Math.floor(rnd()*df.tints.length)]};
    sp.agents.push(a);agents.push(a);tc.set(a.tint).offsetHSL(0,0,(rnd()-.5)*.08);for(const p of parts)if(p.tint)p.m.setColorAt(i,tc)}
