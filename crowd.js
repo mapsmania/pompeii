@@ -22,10 +22,12 @@ function species(T){const {mk,box,prism,geo}=kit(T),W='#ffffff',SKIN='#d1a07a',L
   const l=mk();box(l,.11,.8,.11,0,-.8,0,LEG);defs.man={scale:[.94,1.06],speed:1.25,parts:[{geo:geo(t),tint:true},{geo:geo(s)}],leg:{geo:geo(l),at:[[-.09,.8,0,0],[.09,.8,0,Math.PI]],amp:.55},bob:.025,tints:['#c9a46a','#b8472f','#e8e0cc','#7d6a4f','#a35b3a','#d8c58a','#6b7a8a','#9a8f7e']}}
  {const t=mk(),sides=16,P=(r,a,y)=>[Math.sin(a)*r,y,Math.cos(a)*r],wc=new T.Color(W);
   const pushV=(v,n)=>{t.p.push(...v);t.n.push(...n);t.c.push(wc.r,wc.g,wc.b)};
+  // Solid inner core so pleats can never show gaps or see-through seams
+  prism(t,12,.33,.20,1.04,0,.31,0,W);
   for(let i=0;i<sides;i++){const a0=i/sides*6.2832,a1=(i+1)/sides*6.2832,am=(a0+a1)*.5,rB=i%2?.34:.39,rT=i%2?.19:.22,n=[Math.sin(am),.18,Math.cos(am)];
-   const p0=P(rB,a0,.32),p1=P(rB,a1,.32),p2=P(rT,a1,1.32),p3=P(rT,a0,1.32);
+   const p0=P(rB,a0,.31),p1=P(rB,a1,.31),p2=P(rT,a1,1.34),p3=P(rT,a0,1.34);
    for(const v of[p0,p1,p2,p0,p2,p3])pushV(v,n)}
-  prism(t,8,.21,.23,.24,0,1.28,0,W);prism(t,12,.235,.235,.06,0,1.27,0,'#6e5844');prism(t,16,.4,.38,.07,0,.32,0,'#5a3a2e');
+  prism(t,8,.21,.23,.26,0,1.27,0,W);prism(t,12,.24,.24,.07,0,1.26,0,'#6e5844');prism(t,16,.41,.39,.08,0,.30,0,'#5a3a2e');
   const s=mk();
   box(s,.46,.16,.28,.04,1.34,.02,'#8f6b4a');box(s,.16,.62,.24,.22,.76,-.02,'#7d5c3f');
   box(s,.1,.1,.1,0,1.44,0,SKIN);box(s,.18,.21,.2,0,1.56,.01,SKIN);
@@ -86,7 +88,7 @@ export async function createCrowd({T,scene,streets,buildings,doors=[],inside,foc
   if(!pool.length)return null;const to=pool[Math.floor(rnd()*pool.length)],path=[];for(let v=to;v>=0&&path.length<400;v=par[v])path.push(v);return path.reverse()};
  // meshes
  // three.js r128 cannot share one material between instanced meshes with and without per-instance colour (it asks the plain ones for an instanceColor they don't have), so each kind gets its own
- const matTint=new T.MeshLambertMaterial({vertexColors:true}),matPlain=new T.MeshLambertMaterial({vertexColors:true}),tc=new T.Color(),dummy=new T.Object3D(),agents=[],meshes=[];
+ const matTint=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),matPlain=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),tc=new T.Color(),dummy=new T.Object3D(),agents=[],meshes=[];
  const plan0={man:opts.men,woman:opts.women,dog:opts.dogs,mule:opts.mules};
  for(const [name,count] of Object.entries(plan0)){const df=defs[name];
   const parts=df.parts.map(p=>{const m=new T.InstancedMesh(p.geo,p.tint?matTint:matPlain,count);m.frustumCulled=false;if(p.tint)m.instanceColor=new T.InstancedBufferAttribute(new Float32Array(count*3),3);scene.add(m);return{m,tint:p.tint}});
@@ -113,5 +115,3 @@ export async function createCrowd({T,scene,streets,buildings,doors=[],inside,foc
    df.leg.at.forEach(([ox,oy,oz,ph],k)=>{dummy.position.set(a.x+(ox*c+oz*s)*a.sc,y-bob+oy*a.sc+bob,a.z+(-ox*s+oz*c)*a.sc);dummy.rotation.set(a.mv?Math.sin(a.ph+ph)*df.leg.amp:0,a.yaw,0,'YXZ');dummy.updateMatrix();sp.lm.setMatrixAt(a.i*sp.nl+k,dummy.matrix)})}
   for(const sp of meshes){for(const p of sp.parts)p.m.instanceMatrix.needsUpdate=true;sp.lm.instanceMatrix.needsUpdate=true}}
  return{update,stats:{nodes:nodes.length,shopFronts:shops.length,agents:agents.length},agents,debug:{X,Z,nodes}}}
-
-
