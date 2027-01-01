@@ -1,4 +1,3 @@
-
 // People, dogs and mules: a few dozen walkers drawn with instancing.
 // Improved rounded procedural geometry for Roman citizens and dogs.
 // Original street network, routing, animation and recycling retained.
@@ -179,10 +178,16 @@ function species(T){
   ball(s,.065,.07,.065,-.30,.98,0,SKIN,8,6);
   ball(s,.065,.07,.065,.30,.98,0,SKIN,8,6);
 
-  // Legs and sandals.
-  const l=mk();
-  cylinder(l,.065,.085,.76,0,-.76,0,LEG,10);
-  ball(l,.085,.055,.13,0,-.76,.045,'#59402e',10,6);
+  // Articulated legs: thighs pivot at the hips and calves at the knees.
+  const upper=mk(),lower=mk();
+
+  // Thigh, tapering towards the knee.
+  cylinder(upper,.071,.095,.40,0,-.40,0,LEG,10);
+  ball(upper,.078,.075,.078,0,-.40,0,LEG,10,8);
+
+  // Calf and sandal; the rounded knee joint is on the thigh mesh.
+  cylinder(lower,.055,.071,.36,0,-.36,0,LEG,10);
+  ball(lower,.085,.045,.13,0,-.36,.045,'#59402e',10,6);
 
   defs.man={
    scale:[.94,1.06],
@@ -192,9 +197,11 @@ function species(T){
     {geo:geo(s)}
    ],
    leg:{
-    geo:geo(l),
+    upperGeo:geo(upper),
+    lowerGeo:geo(lower),
     at:[[-.09,.8,0,0],[.09,.8,0,Math.PI]],
-    amp:.55
+    amp:.55,
+    kneeAmp:.82
    },
    bob:.025,
    tints:[
@@ -755,18 +762,23 @@ export async function createCrowd({
   });
 
   const nl=df.leg.at.length;
+  let lm=null,upperLm=null,lowerLm=null;
 
-  const lm=new T.InstancedMesh(
-   df.leg.geo,
-   matPlain,
-   count*nl
-  );
-
-  lm.frustumCulled=false;
-  scene.add(lm);
+  if(df.leg.upperGeo){
+   // Two instanced batches for men: thighs and articulated lower legs.
+   upperLm=new T.InstancedMesh(df.leg.upperGeo,matPlain,count*nl);
+   lowerLm=new T.InstancedMesh(df.leg.lowerGeo,matPlain,count*nl);
+   upperLm.frustumCulled=false;
+   lowerLm.frustumCulled=false;
+   scene.add(upperLm,lowerLm);
+  }else{
+   lm=new T.InstancedMesh(df.leg.geo,matPlain,count*nl);
+   lm.frustumCulled=false;
+   scene.add(lm);
+  }
 
   const sp={
-   name,df,parts,lm,nl,agents:[]
+   name,df,parts,lm,upperLm,lowerLm,nl,agents:[]
   };
 
   for(let i=0;i<count;i++){
@@ -954,24 +966,55 @@ export async function createCrowd({
     p.m.setMatrixAt(a.i,dummy.matrix);
    }
 
-   // Animated legs.
+   // Animated legs. Men have separate hip and knee pivots;
+   // women and dogs retain their original single-piece leg animation.
    df.leg.at.forEach(([ox,oy,oz,ph],k)=>{
-    dummy.position.set(
-     a.x+(ox*c+oz*s)*a.sc,
-     y-bob+oy*a.sc+bob,
-     a.z+(-ox*s+oz*c)*a.sc
-    );
+    const idx=a.i*sp.nl+k;
+    const hipAngle=a.mv?Math.sin(a.ph+ph)*df.leg.amp:0;
 
-    dummy.rotation.set(
-     a.mv?Math.sin(a.ph+ph)*df.leg.amp:0,
-     a.yaw,
-     0,
-     'YXZ'
-    );
+    if(sp.upperLm){
+     // Upper leg pivots at the hip.
+     dummy.position.set(
+      a.x+(ox*c+oz*s)*a.sc,
+      y+oy*a.sc,
+      a.z+(-ox*s+oz*c)*a.sc
+     );
+     dummy.rotation.set(hipAngle,a.yaw,0,'YXZ');
+     dummy.scale.setScalar(a.sc);
+     dummy.updateMatrix();
+     sp.upperLm.setMatrixAt(idx,dummy.matrix);
 
-    dummy.updateMatrix();
+     // Flex the knee during the forward part of the stride.
+     const kneeBend=a.mv
+      ?Math.max(0,-Math.sin(a.ph+ph))*df.leg.kneeAmp
+      :0;
+     const kneeAngle=hipAngle+kneeBend;
 
-    sp.lm.setMatrixAt(a.i*sp.nl+k,dummy.matrix);
+     // Locate the knee at the end of the rotated thigh.
+     const kneeY=-.40*Math.cos(hipAngle);
+     const kneeZ=-.40*Math.sin(hipAngle);
+     const localZ=oz+kneeZ;
+
+     dummy.position.set(
+      a.x+(ox*c+localZ*s)*a.sc,
+      y+(oy+kneeY)*a.sc,
+      a.z+(-ox*s+localZ*c)*a.sc
+     );
+     dummy.rotation.set(kneeAngle,a.yaw,0,'YXZ');
+     dummy.scale.setScalar(a.sc);
+     dummy.updateMatrix();
+     sp.lowerLm.setMatrixAt(idx,dummy.matrix);
+    }else{
+     dummy.position.set(
+      a.x+(ox*c+oz*s)*a.sc,
+      y+oy*a.sc,
+      a.z+(-ox*s+oz*c)*a.sc
+     );
+     dummy.rotation.set(hipAngle,a.yaw,0,'YXZ');
+     dummy.scale.setScalar(a.sc);
+     dummy.updateMatrix();
+     sp.lm.setMatrixAt(idx,dummy.matrix);
+    }
    });
   }
 
@@ -980,7 +1023,11 @@ export async function createCrowd({
     p.m.instanceMatrix.needsUpdate=true;
    }
 
-   sp.lm.instanceMatrix.needsUpdate=true;
+   if(sp.lm)sp.lm.instanceMatrix.needsUpdate=true;
+   if(sp.upperLm){
+    sp.upperLm.instanceMatrix.needsUpdate=true;
+    sp.lowerLm.instanceMatrix.needsUpdate=true;
+   }
   }
  }
 
