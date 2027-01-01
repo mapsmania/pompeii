@@ -2,7 +2,7 @@
 // They follow a walkable network built from the street polygons (points kept clear of building footprints), walk to
 // destinations, and loiter at shop doors. Agents far from the viewer are recycled to somewhere near it, so the crowd
 // always surrounds whoever is looking, whichever part of the city that is.
-export const CROWD={men:34,women:16,dogs:12,mules:8,grid:1.6,recycle:230,spawnMin:60,spawnMax:170};
+export const CROWD={men:34,women:16,dogs:12,mules:0,grid:1.6,recycle:230,spawnMin:60,spawnMax:170};
 const rngOf=s=>()=>(s=Math.imul(s^s>>>15,2246822519)+1013904223>>>0)/4294967296;
 // ---------- little geometry kit: flat-shaded boxes and prisms with vertex colours ----------
 function kit(T){const mk=()=>({p:[],n:[],c:[]}),col=new T.Color();
@@ -15,7 +15,7 @@ function kit(T){const mk=()=>({p:[],n:[],c:[]}),col=new T.Color();
    quad(g,P(rb,a,0),P(rb,b,0),P(rt,b,h),P(rt,a,h),[Math.sin(m),.3,Math.cos(m)],hex);tri(g,P(rt,a,h),P(rt,b,h),[x,y+h,z],[0,1,0],hex)}};
  const geo=g=>{const o=new T.BufferGeometry();o.setAttribute('position',new T.Float32BufferAttribute(g.p,3));o.setAttribute('normal',new T.Float32BufferAttribute(g.n,3));o.setAttribute('color',new T.Float32BufferAttribute(g.c,3));return o};
  return{mk,box,prism,geo}}
-// ---------- the four kinds of walker ----------
+// ---------- the three kinds of walker ----------
 function species(T){const {mk,box,prism,geo}=kit(T),W='#ffffff',SKIN='#d1a07a',LEG='#c4936c',defs={};
  {const t=mk();prism(t,6,.27,.21,.72,0,.8,0,W);prism(t,6,.285,.275,.07,0,.95,0,'#8a8070');       // man: tunic, belt
   const s=mk();box(s,.2,.2,.22,0,1.52,.01,SKIN);box(s,.1,.08,.1,0,1.5,0,SKIN);box(s,.08,.5,.08,-.3,.98,.04,SKIN);box(s,.08,.5,.08,.3,.98,.04,SKIN);box(s,.22,.07,.24,0,1.7,0,'#4a3a2c');
@@ -37,9 +37,6 @@ function species(T){const {mk,box,prism,geo}=kit(T),W='#ffffff',SKIN='#d1a07a',L
   defs.woman={scale:[.92,1.04],speed:1.08,parts:[{geo:geo(t),tint:true},{geo:geo(s)}],leg:{geo:geo(l),at:[[-.08,.34,0,0],[.08,.34,0,Math.PI]],amp:.36},bob:.018,tints:['#d8c8a8','#a8473a','#c9a46a','#8a6a9a','#e8e0cc','#5f7f6a','#b98a5a']}}
  {const b=mk();box(b,.22,.3,.62,0,.42,0,W);box(b,.17,.17,.2,0,.62,.4,W);box(b,.08,.08,.12,0,.6,.53,'#2a2420');box(b,.05,.1,.05,-.06,.77,.36,W);box(b,.05,.1,.05,.06,.77,.36,W);box(b,.05,.05,.25,0,.62,-.42,W);  // dog
   const l=mk();box(l,.06,.32,.06,0,-.32,0,'#9a8a78');defs.dog={scale:[.85,1.15],speed:1.8,parts:[{geo:geo(b),tint:true}],leg:{geo:geo(l),at:[[-.08,.34,.22,0],[.08,.34,.22,Math.PI],[-.08,.34,-.22,Math.PI],[.08,.34,-.22,0]],amp:.7},bob:.02,tints:['#d9b27c','#8a5a34','#3a3430','#c9c1b4','#a8763e']}}
- {const b=mk();box(b,.55,.62,1.35,0,.8,0,W);box(b,.22,.5,.24,0,1.05,.78,W);box(b,.26,.26,.52,0,1.42,1.05,W);box(b,.07,.2,.07,-.07,1.66,.88,W);box(b,.07,.2,.07,.07,1.66,.88,W);box(b,.08,.08,.5,0,.95,-.85,'#3a3028');  // mule + panniers
-  box(b,.28,.45,.7,-.4,.88,-.02,'#8a6a3a');box(b,.28,.45,.7,.4,.88,-.02,'#8a6a3a');box(b,.5,.1,.9,0,1.44,-.05,'#6a4c2c');
-  const l=mk();box(l,.11,.8,.11,0,-.8,0,'#9a8f80');defs.mule={scale:[.95,1.08],speed:1.05,parts:[{geo:geo(b),tint:true}],leg:{geo:geo(l),at:[[-.2,.8,.5,0],[.2,.8,.5,Math.PI],[-.2,.8,-.5,Math.PI],[.2,.8,-.5,0]],amp:.5},bob:.03,tints:['#c4b8a4','#a69888','#8c7e70','#d8cebc']}}
  return defs}
 // ---------- walkable network ----------
 // Walkable = outside the buildings (with a margin), and either on a street polygon or on the pavement within a few metres of one.
@@ -89,8 +86,8 @@ export async function createCrowd({T,scene,streets,buildings,doors=[],inside,foc
  // meshes
  // three.js r128 cannot share one material between instanced meshes with and without per-instance colour (it asks the plain ones for an instanceColor they don't have), so each kind gets its own
  const matTint=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),matPlain=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),tc=new T.Color(),dummy=new T.Object3D(),agents=[],meshes=[];
- const plan0={man:opts.men,woman:opts.women,dog:opts.dogs,mule:opts.mules};
- for(const [name,count] of Object.entries(plan0)){const df=defs[name];
+ const plan0={man:opts.men,woman:opts.women,dog:opts.dogs};
+ for(const [name,count] of Object.entries(plan0)){if(!count)continue;const df=defs[name];
   const parts=df.parts.map(p=>{const m=new T.InstancedMesh(p.geo,p.tint?matTint:matPlain,count);m.frustumCulled=false;if(p.tint)m.instanceColor=new T.InstancedBufferAttribute(new Float32Array(count*3),3);scene.add(m);return{m,tint:p.tint}});
   const nl=df.leg.at.length,lm=new T.InstancedMesh(df.leg.geo,matPlain,count*nl);lm.frustumCulled=false;scene.add(lm);
   const sp={name,df,parts,lm,nl,agents:[]};
@@ -98,7 +95,7 @@ export async function createCrowd({T,scene,streets,buildings,doors=[],inside,foc
    sp.agents.push(a);agents.push(a);tc.set(a.tint).offsetHSL(0,0,(rnd()-.5)*.08);for(const p of parts)if(p.tint)p.m.setColorAt(i,tc)}
   parts.forEach(p=>{if(p.tint)p.m.instanceColor.needsUpdate=true});meshes.push(sp)}
  const spawn=(a,fx,fz,r0,r1)=>{let c=nearNodes(fx,fz,r0,r1);if(!c.length)c=nearNodes(fx,fz,0,r1);if(!c.length)c=nodes;const n=c[Math.floor(rnd()*c.length)];a.x=X[n];a.z=Z[n];a.y=Y[n];a.node=n;a.path=null;a.state='idle';a.t=rnd()*4;a.face=null};
- const retarget=a=>{const isShopper=a.sp.name==='man'||a.sp.name==='woman'||a.sp.name==='mule',wantShop=isShopper&&rnd()<(a.sp.name==='mule'?.35:.6),path=plan(a.node,wantShop?25:15,wantShop?170:110,wantShop);
+ const retarget=a=>{const isShopper=a.sp.name==='man'||a.sp.name==='woman',wantShop=isShopper&&rnd()<.6,path=plan(a.node,wantShop?25:15,wantShop?170:110,wantShop);
   if(!path||path.length<2){a.state='idle';a.t=2+rnd()*4;return}a.path=path;a.pi=1;a.state='walk';a.lane=(rnd()-.5)*.7;const sh=shopAt.get(path[path.length-1]);a.dest=sh||null};
  agents.forEach(a=>spawn(a,focus.x,focus.z,15,Math.min(opts.spawnMax,130)));
  let frame=0;
