@@ -1,4 +1,3 @@
-```js
 // People, dogs and mules: a few dozen low-poly walkers drawn with instancing (about 10 draw calls in total).
 // They follow a walkable network built from the street polygons (points kept clear of building footprints), walk to
 // destinations, and loiter at shop doors. Agents far from the viewer are recycled to somewhere near it, so the crowd
@@ -115,4 +114,4 @@ export async function createCrowd({T,scene,streets,buildings,doors=[],inside,foc
   for(const sp of meshes){for(const p of sp.parts)p.m.instanceMatrix.needsUpdate=true;sp.lm.instanceMatrix.needsUpdate=true}}
  return{update,stats:{nodes:nodes.length,shopFronts:shops.length,agents:agents.length},agents,debug:{X,Z,nodes}}}
 
-```
+
