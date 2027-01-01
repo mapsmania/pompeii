@@ -20,9 +20,17 @@ function species(T){const {mk,box,prism,geo}=kit(T),W='#ffffff',SKIN='#d1a07a',L
  {const t=mk();prism(t,6,.27,.21,.72,0,.8,0,W);prism(t,6,.285,.275,.07,0,.95,0,'#8a8070');       // man: tunic, belt
   const s=mk();box(s,.2,.2,.22,0,1.52,.01,SKIN);box(s,.1,.08,.1,0,1.5,0,SKIN);box(s,.08,.5,.08,-.3,.98,.04,SKIN);box(s,.08,.5,.08,.3,.98,.04,SKIN);box(s,.22,.07,.24,0,1.7,0,'#4a3a2c');
   const l=mk();box(l,.11,.8,.11,0,-.8,0,LEG);defs.man={scale:[.94,1.06],speed:1.25,parts:[{geo:geo(t),tint:true},{geo:geo(s)}],leg:{geo:geo(l),at:[[-.09,.8,0,0],[.09,.8,0,Math.PI]],amp:.55},bob:.025,tints:['#c9a46a','#b8472f','#e8e0cc','#7d6a4f','#a35b3a','#d8c58a','#6b7a8a','#9a8f7e']}}
- {const t=mk();prism(t,8,.36,.2,1.05,0,.32,0,W);prism(t,6,.2,.22,.22,0,1.3,0,W);prism(t,8,.37,.36,.06,0,.32,0,'#8a7a62');  // woman: long stola
-  const s=mk();box(s,.19,.2,.21,0,1.46,.01,SKIN);box(s,.09,.07,.09,0,1.43,0,SKIN);box(s,.07,.45,.07,-.27,.9,.04,SKIN);box(s,.07,.45,.07,.27,.9,.04,SKIN);box(s,.22,.13,.24,0,1.62,-.01,'#2e2420');box(s,.2,.2,.08,0,1.38,-.12,'#2e2420');
-  const l=mk();box(l,.09,.32,.09,0,-.32,0,LEG);defs.woman={scale:[.92,1.04],speed:1.1,parts:[{geo:geo(t),tint:true},{geo:geo(s)}],leg:{geo:geo(l),at:[[-.08,.32,0,0],[.08,.32,0,Math.PI]],amp:.4},bob:.02,tints:['#d8c8a8','#a8473a','#c9a46a','#8a6a9a','#e8e0cc','#5f7f6a','#b98a5a']}}
+ {const t=mk(),sides=16,P=(r,a,y)=>[Math.sin(a)*r,y,Math.cos(a)*r];
+  for(let i=0;i<sides;i++){const a0=i/sides*6.2832,a1=(i+1)/sides*6.2832,am=(a0+a1)*.5,rB=i%2?.34:.39,rT=i%2?.19:.22;
+   quad(t,P(rB,a0,.32),P(rB,a1,.32),P(rT,a1,1.32),P(rT,a0,1.32),[Math.sin(am),.18,Math.cos(am)],W)}
+  prism(t,8,.21,.23,.24,0,1.28,0,W);prism(t,12,.235,.235,.06,0,1.27,0,'#6e5844');prism(t,16,.4,.38,.07,0,.32,0,'#5a3a2e');
+  const s=mk();
+  box(s,.46,.16,.28,.04,1.34,.02,'#8f6b4a');box(s,.16,.62,.24,.22,.76,-.02,'#7d5c3f');
+  box(s,.1,.1,.1,0,1.44,0,SKIN);box(s,.18,.21,.2,0,1.56,.01,SKIN);
+  box(s,.065,.44,.065,-.27,.92,.04,SKIN);box(s,.065,.44,.065,.27,.92,.04,SKIN);
+  box(s,.21,.11,.22,0,1.65,-.01,'#2b211d');box(s,.17,.17,.11,0,1.52,-.14,'#2b211d');
+  const l=mk();box(l,.085,.34,.085,0,-.34,0,LEG);box(l,.1,.05,.18,0,-.34,.04,'#3b2d22');
+  defs.woman={scale:[.92,1.04],speed:1.08,parts:[{geo:geo(t),tint:true},{geo:geo(s)}],leg:{geo:geo(l),at:[[-.08,.34,0,0],[.08,.34,0,Math.PI]],amp:.36},bob:.018,tints:['#d8c8a8','#a8473a','#c9a46a','#8a6a9a','#e8e0cc','#5f7f6a','#b98a5a']}}
  {const b=mk();box(b,.22,.3,.62,0,.42,0,W);box(b,.17,.17,.2,0,.62,.4,W);box(b,.08,.08,.12,0,.6,.53,'#2a2420');box(b,.05,.1,.05,-.06,.77,.36,W);box(b,.05,.1,.05,.06,.77,.36,W);box(b,.05,.05,.25,0,.62,-.42,W);  // dog
   const l=mk();box(l,.06,.32,.06,0,-.32,0,'#9a8a78');defs.dog={scale:[.85,1.15],speed:1.8,parts:[{geo:geo(b),tint:true}],leg:{geo:geo(l),at:[[-.08,.34,.22,0],[.08,.34,.22,Math.PI],[-.08,.34,-.22,Math.PI],[.08,.34,-.22,0]],amp:.7},bob:.02,tints:['#d9b27c','#8a5a34','#3a3430','#c9c1b4','#a8763e']}}
  {const b=mk();box(b,.55,.62,1.35,0,.8,0,W);box(b,.22,.5,.24,0,1.05,.78,W);box(b,.26,.26,.52,0,1.42,1.05,W);box(b,.07,.2,.07,-.07,1.66,.88,W);box(b,.07,.2,.07,.07,1.66,.88,W);box(b,.08,.08,.5,0,.95,-.85,'#3a3028');  // mule + panniers
